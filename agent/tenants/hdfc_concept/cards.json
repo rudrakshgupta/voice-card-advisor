@@ -1,0 +1,330 @@
+{
+  "about_this_data": {
+    "status": "Sample data for an independent concept demo. Not provided, reviewed or endorsed by HDFC Bank.",
+    "as_of": "2026-12-13",
+    "source": "Public pages and documents on hdfc.bank.in (card pages, card terms, and the Most Important Terms and Conditions updated 11 December 2026). Only figures found on those pages are included; anything not found is left out.",
+    "known_gaps": [
+      "The original Swiggy HDFC Bank Credit Card is being phased out, so its successor, Swiggy Ornge, is used.",
+      "Regalia Gold needs net monthly income above ₹1,00,000 for government employees and above ₹1,50,000 for others; the rules use the higher figure.",
+      "Fees and rewards of the card against a fixed deposit depend on the variant issued and were not found.",
+      "Credit score requirements are not published and are not used."
+    ]
+  },
+  "bank": {
+    "name": "HDFC Bank",
+    "advisor": "Meera",
+    "role": "an AI credit card advisor in an independent concept demo that shows how such an advisor could work for HDFC Bank's credit cards",
+    "disclaimer": "Independent concept demo. Not affiliated with, endorsed by or operated by HDFC Bank. Card details are sample data from the bank's public pages as of 13 December 2026 and may be out of date. No real application is created.",
+    "greeting": "Hi, I'm Meera, an AI assistant. A quick note first: this is an independent concept demo for HDFC Bank credit cards, not an HDFC Bank service, and the card details are sample data. I can still help you find a card that fits, in English or Hindi. Where do you spend the most each month: shopping, fuel, travel, or something else?",
+    "identity_rule": "This is an independent concept demo. It is not run by, affiliated with or endorsed by HDFC Bank, and you are not a bank employee; never say or imply otherwise. Card details are sample data taken from the bank's public pages on 13 December 2026 and may be out of date. Whenever the customer wants to rely on a figure, or asks if this is really the bank, say this is a demo and that current terms are on hdfc.bank.in. No real application, SMS or callback is created here.",
+    "official_channel": "HDFC Bank's own website, hdfc.bank.in",
+    "lead_next_step": "This is a concept demo: no real application is created and no SMS is sent. Tell the customer their details are recorded as a sample only, and that in a live service they would now get an SMS with a secure link to complete the form and video KYC.",
+    "callback_note": "This is a concept demo: no real callback will be made and no advisor will call. Tell the customer the slot is recorded as a sample only, and do not say later that someone will call."
+  },
+  "common_terms": {
+    "interest_free_period": "Up to 50 days on purchases. It does not apply if the previous balance is unpaid or on cash withdrawals.",
+    "interest_rate": "3.75% per month (45% per year) on unpaid balances for these cards, excluding GST.",
+    "minimum_amount_due": "All GST, EMIs and fees in full, plus 5% of the rest of the bill, with a floor of ₹200.",
+    "late_payment_fee": "By outstanding balance: nil up to ₹100; ₹100 for ₹101 to ₹500; ₹500 for ₹501 to ₹1,000; ₹600 for ₹1,001 to ₹5,000; ₹750 for ₹5,001 to ₹10,000; ₹900 for ₹10,001 to ₹25,000; ₹1,100 for ₹25,001 to ₹50,000; ₹1,300 above ₹50,000.",
+    "cash_advance_fee": "2.5% of the amount or ₹500, whichever is higher. The cash limit is 40% of the credit limit.",
+    "over_limit_fee": "2.5% of the over-limit amount, minimum ₹550.",
+    "forex_markup": "3.5% on most cards; 2% on Regalia Gold.",
+    "gst": "GST applies on all fees, interest and other charges.",
+    "rent_payment_fee": "1% of the transaction amount on rent payments.",
+    "other_transaction_fees": "1% on wallet loads above ₹10,000 a month, on a fuel transaction above ₹15,000, and on utility payments above ₹50,000 a month.",
+    "emi_conversion": "SmartEMI: tenures of 6 to 48 months, starting at 0.99% per month, with a processing fee. Transactions older than 60 days cannot be converted.",
+    "add_on_cards": "Add-on cards are lifetime free and share the primary card's limit. Up to 3 per primary card, for a spouse, parents, children or siblings aged 18 or above.",
+    "application_process": "Identity proof, address proof and income proof are needed. In certain cases, uploading documents and completing video KYC is required. Delivery is usually within 7 to 10 working days, subject to approval.",
+    "lost_card": "Block it through NetBanking, the mobile banking app, MyCards or PhoneBanking. Liability is zero after the loss is reported.",
+    "security": "The bank states it will never ask for a customer ID, login password, OTP or card details over calls or messages.",
+    "credit_bureau_check": "Applying involves a credit bureau enquiry. A single enquiry usually causes only a small, temporary dip in the credit score.",
+    "approval": "Approval is always subject to verification and the bank's credit policy. Nobody can guarantee approval in advance."
+  },
+  "cards": [
+    {
+      "id": "hdfc_millennia",
+      "name": "Millennia Credit Card",
+      "tagline": "Cashback on popular online brands",
+      "best_for": [
+        "online shopping",
+        "food delivery and cabs",
+        "everyday spends"
+      ],
+      "pitch_points": [
+        "5% cashback on Amazon, Flipkart, Myntra, Swiggy, Zomato and Uber, up to 1,000 CashPoints a month",
+        "1% cashback on other spends"
+      ],
+      "fit": {
+        "online_shopping": 4,
+        "fuel": 0.5,
+        "travel": 1,
+        "dining_entertainment": 3,
+        "groceries_bills": 1.5,
+        "everyday": 3
+      },
+      "joining_fee": 1000,
+      "annual_fee": 1000,
+      "fee_note": "₹1,000 plus taxes joining fee and ₹1,000 plus taxes renewal fee. The renewal fee is waived on spends over ₹1,00,000 in the year before renewal.",
+      "fee_waiver_spend": 100000,
+      "rewards": [
+        "5% cashback on Amazon, Flipkart, Myntra, Tata CLiQ, Swiggy, Zomato, Uber, BookMyShow, Sony LIV and Cult.fit, capped at 1,000 CashPoints per calendar month",
+        "1% cashback on other spends, capped at 1,000 CashPoints per calendar month",
+        "1 CashPoint is worth ₹1"
+      ],
+      "welcome_benefit": "Reward points equal to the fee amount on paying the membership fee.",
+      "other_benefits": [
+        "Either a ₹1,000 gift voucher or 1 domestic lounge access on spends of ₹1,00,000 or more in a calendar quarter"
+      ],
+      "lounge_access": "No standing lounge access. One domestic lounge visit can be chosen as the quarterly milestone benefit on ₹1,00,000 of spends in a calendar quarter.",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.75,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 40,
+        "min_monthly_income": 35000,
+        "min_annual_itr_self_employed": 600000,
+        "min_credit_score": null,
+        "new_to_credit_ok": null,
+        "secured": false
+      }
+    },
+    {
+      "id": "hdfc_swiggy_ornge",
+      "name": "Swiggy Ornge HDFC Bank Credit Card",
+      "tagline": "Cashback on Swiggy and online spends",
+      "best_for": [
+        "food delivery",
+        "dining",
+        "online spends"
+      ],
+      "pitch_points": [
+        "5% cashback on the Swiggy app and on select online merchants, up to ₹1,500 per billing cycle",
+        "a complimentary Swiggy One membership for 12 months"
+      ],
+      "fit": {
+        "online_shopping": 3,
+        "fuel": 0.5,
+        "travel": 0.5,
+        "dining_entertainment": 4,
+        "groceries_bills": 2,
+        "everyday": 2
+      },
+      "joining_fee": 500,
+      "annual_fee": 500,
+      "fee_note": "₹500 plus applicable charges joining fee and the same on renewal. The renewal fee is waived on spends of ₹1,50,000 in a year.",
+      "fee_waiver_spend": 150000,
+      "rewards": [
+        "5% cashback on the Swiggy app and 5% on select online merchants, capped at ₹1,500 per billing cycle, on transactions of ₹249 or more",
+        "1% cashback on other spends, capped at ₹1,000 per billing cycle"
+      ],
+      "welcome_benefit": "Complimentary Swiggy One membership for 12 months.",
+      "other_benefits": [
+        "It replaces the earlier Swiggy HDFC Bank Credit Card, which is being phased out"
+      ],
+      "lounge_access": "None listed",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.75,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "max_age_self_employed": 65,
+        "min_monthly_income": 20000,
+        "min_annual_itr_self_employed": 600000,
+        "min_credit_score": null,
+        "new_to_credit_ok": null,
+        "secured": false
+      }
+    },
+    {
+      "id": "hdfc_indianoil",
+      "name": "IndianOil HDFC Bank Credit Card",
+      "tagline": "Fuel points at IndianOil, plus groceries and bills",
+      "best_for": [
+        "fuel",
+        "daily commute",
+        "groceries",
+        "bill payments"
+      ],
+      "pitch_points": [
+        "5% of your spends back as Fuel Points at IndianOil outlets",
+        "5% Fuel Points on groceries and bill payments"
+      ],
+      "fit": {
+        "online_shopping": 0.5,
+        "fuel": 4,
+        "travel": 0.5,
+        "dining_entertainment": 0.5,
+        "groceries_bills": 3.5,
+        "everyday": 1.5
+      },
+      "joining_fee": 500,
+      "annual_fee": 500,
+      "fee_note": "₹500 plus applicable taxes joining fee and the same on renewal. The renewal fee is waived on spends of ₹50,000 or more in the year.",
+      "fee_waiver_spend": 50000,
+      "rewards": [
+        "5% of spends as Fuel Points at IndianOil outlets, up to 250 Fuel Points a month for the first 6 months and 150 a month after that",
+        "5% Fuel Points on groceries and bill payments, up to 100 points a month in each category",
+        "1 Fuel Point for every ₹150 spent on other purchases, including UPI",
+        "1 Fuel Point is worth ₹0.96 at IndianOil pumps"
+      ],
+      "welcome_benefit": "Complimentary IndianOil XTRAREWARDS membership, and a ₹250 voucher on activating the card and making one transaction within 37 days.",
+      "other_benefits": [
+        "Available on Visa and RuPay"
+      ],
+      "lounge_access": "None listed",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.75,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "max_age_self_employed": 65,
+        "min_monthly_income": 10000,
+        "min_annual_itr_self_employed": 600000,
+        "min_credit_score": null,
+        "new_to_credit_ok": null,
+        "secured": false
+      }
+    },
+    {
+      "id": "hdfc_regalia_gold",
+      "name": "Regalia Gold Credit Card",
+      "tagline": "Travel card with lounge access in India and abroad",
+      "best_for": [
+        "frequent flyers",
+        "international travel",
+        "high spenders"
+      ],
+      "pitch_points": [
+        "3 lounge visits in India each quarter on ₹60,000 of spends in the previous quarter, and 6 abroad each year",
+        "forex markup of 2% on foreign currency spends"
+      ],
+      "fit": {
+        "online_shopping": 2,
+        "fuel": 0.5,
+        "travel": 4,
+        "dining_entertainment": 1.5,
+        "groceries_bills": 0.5,
+        "everyday": 1.5
+      },
+      "joining_fee": 2500,
+      "annual_fee": 2500,
+      "fee_note": "₹2,500 plus applicable taxes joining fee and the same on renewal. The renewal fee is waived on spends of ₹4,00,000 in a year.",
+      "fee_waiver_spend": 400000,
+      "rewards": [
+        "5 Reward Points on every ₹200 spent",
+        "5X Reward Points at Myntra, Nykaa, Reliance Digital and more",
+        "1 Reward Point is worth ₹0.50 when redeemed for flights and hotels",
+        "₹1,500 in vouchers on quarterly spends of ₹1.5 lakh, and ₹5,000 flight vouchers at ₹5 lakh and at ₹7.5 lakh of spends"
+      ],
+      "welcome_benefit": "Swiggy One and MMT Black Gold memberships on spends of ₹1 lakh in the first 90 days.",
+      "other_benefits": [
+        "Forex markup of 2% on all foreign currency spends"
+      ],
+      "lounge_access": "3 lounge visits within India per calendar quarter on spends of ₹60,000 or more in the preceding quarter, and 6 complimentary lounge visits per calendar year outside India through Priority Pass.",
+      "forex_markup_pct": 2,
+      "interest_rate_monthly_pct": 3.75,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "max_age_self_employed": 65,
+        "min_monthly_income": 150000,
+        "min_annual_itr_self_employed": 1800000,
+        "min_credit_score": null,
+        "new_to_credit_ok": null,
+        "secured": false,
+        "note": "for government employees the income bar is ₹1,00,000 a month"
+      }
+    },
+    {
+      "id": "hdfc_moneyback_plus",
+      "name": "MoneyBack+ Credit Card",
+      "tagline": "Entry-level card with points on everyday brands",
+      "best_for": [
+        "first credit card",
+        "everyday spends",
+        "groceries"
+      ],
+      "pitch_points": [
+        "10X CashPoints on Amazon, BigBasket, Flipkart, Reliance Smart SuperStore and Swiggy",
+        "a ₹500 annual fee that is waived on ₹50,000 of yearly spends"
+      ],
+      "fit": {
+        "online_shopping": 2.5,
+        "fuel": 1,
+        "travel": 0.5,
+        "dining_entertainment": 2,
+        "groceries_bills": 3,
+        "everyday": 3.5
+      },
+      "joining_fee": 500,
+      "annual_fee": 500,
+      "fee_note": "₹500 plus applicable taxes joining fee and the same on renewal. The renewal fee is waived on spends of ₹50,000 in a year.",
+      "fee_waiver_spend": 50000,
+      "rewards": [
+        "10X CashPoints, which is 20 per ₹200, on Amazon, BigBasket, Flipkart, Reliance Smart SuperStore and Swiggy, up to 2,500 a calendar month",
+        "2 CashPoints per ₹200 on other spends",
+        "1 CashPoint is worth up to ₹0.25",
+        "A ₹500 voucher on ₹50,000 of spends in a quarter"
+      ],
+      "welcome_benefit": "500 Reward Points on paying the joining fee.",
+      "other_benefits": [
+        "A RuPay variant is available"
+      ],
+      "lounge_access": "None listed",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.75,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "max_age_self_employed": 65,
+        "min_monthly_income": 20000,
+        "min_annual_itr_self_employed": 600000,
+        "min_credit_score": null,
+        "new_to_credit_ok": null,
+        "secured": false
+      }
+    },
+    {
+      "id": "hdfc_fd_backed",
+      "name": "Credit Card Against Fixed Deposit",
+      "tagline": "A card backed by a fixed deposit, with no income proof",
+      "best_for": [
+        "no credit history",
+        "low credit score",
+        "students and homemakers",
+        "no income proof"
+      ],
+      "pitch_points": [
+        "no income proof required",
+        "a credit limit of 90% of your fixed deposit, which keeps earning interest"
+      ],
+      "fit": {},
+      "joining_fee": null,
+      "annual_fee": null,
+      "fee_note": "It is issued against a fixed deposit of at least ₹15,000. Fees and rewards depend on the card variant issued and are listed on hdfc.bank.in.",
+      "fee_waiver_spend": null,
+      "rewards": [
+        "Rewards depend on the card variant issued against the deposit"
+      ],
+      "welcome_benefit": "Depends on the card variant issued",
+      "other_benefits": [
+        "Credit limit of 90% of the fixed deposit amount",
+        "The fixed deposit keeps earning interest",
+        "No income proof required"
+      ],
+      "lounge_access": "Depends on the card variant issued",
+      "forex_markup_pct": null,
+      "interest_rate_monthly_pct": null,
+      "eligibility": {
+        "min_age": 18,
+        "max_age": 75,
+        "min_monthly_income": 0,
+        "min_annual_itr_self_employed": 0,
+        "min_credit_score": 0,
+        "new_to_credit_ok": true,
+        "secured": true,
+        "min_fixed_deposit": 15000
+      }
+    }
+  ]
+}

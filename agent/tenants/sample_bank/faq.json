@@ -1,0 +1,268 @@
+[
+  {
+    "id": "elig-documents",
+    "category": "Eligibility",
+    "q": "What documents are needed to apply for a Sample Bank credit card?",
+    "a": "For unsecured cards you need your PAN, Aadhaar for video KYC, and income proof: the latest 3 salary slips or 3 months of bank statements if salaried, or the last 2 years of income tax returns if self-employed. Sample Secure needs only PAN, Aadhaar and a fixed deposit; no income proof.",
+    "keywords": ["documents", "papers", "kyc", "pan", "aadhaar", "salary slip", "itr", "income proof", "bank statement"]
+  },
+  {
+    "id": "elig-age-income",
+    "category": "Eligibility",
+    "q": "What are the age and income requirements?",
+    "a": "For most cards you must be 21 to 60 years old. Minimum monthly income is ₹25,000 for Sample Zero, ₹30,000 for Sample Drive, ₹40,000 for Sample Spark and ₹1,00,000 for Sample Voyage, which accepts applicants up to 65. Sample Secure is open from age 18 with no income requirement.",
+    "keywords": ["age", "income", "salary", "minimum", "eligible", "eligibility", "requirement", "criteria"]
+  },
+  {
+    "id": "elig-credit-score",
+    "category": "Eligibility",
+    "q": "What credit score or CIBIL score is needed?",
+    "a": "A score of 700 or above is preferred for Sample Zero and Sample Drive, 720 for Sample Spark and 750 for Sample Voyage. If you have no credit history, Sample Zero considers first-time applicants. If your score is low, Sample Secure, issued against a fixed deposit, has no score requirement.",
+    "keywords": ["cibil", "credit score", "score", "bureau", "experian", "no credit history", "new to credit", "low score"]
+  },
+  {
+    "id": "elig-self-employed",
+    "category": "Eligibility",
+    "q": "Can self-employed people or business owners apply?",
+    "a": "Yes. Self-employed applicants qualify on their income tax return instead of a salary slip: a minimum annual ITR of ₹3 lakh for Sample Zero, ₹4 lakh for Sample Drive, ₹5 lakh for Sample Spark and ₹12 lakh for Sample Voyage.",
+    "keywords": ["self employed", "business", "freelancer", "itr", "owner", "professional", "shop"]
+  },
+  {
+    "id": "elig-student-homemaker",
+    "category": "Eligibility",
+    "q": "Can students, homemakers or people without income proof get a card?",
+    "a": "Yes, through Sample Secure. It is issued against a fixed deposit of at least ₹20,000, needs no income proof or credit history, and helps you build a credit score. A family member can also give you a free add-on card on their account.",
+    "keywords": ["student", "homemaker", "housewife", "no income", "no job", "unemployed", "retired", "fixed deposit", "fd"]
+  },
+  {
+    "id": "elig-nri",
+    "category": "Eligibility",
+    "q": "Can NRIs apply?",
+    "a": "Unsecured Sample Bank cards are currently for resident Indians only. NRIs with an NRE or NRO fixed deposit at Sample Bank can apply for Sample Secure against that deposit.",
+    "keywords": ["nri", "non resident", "abroad", "nre", "nro", "overseas"]
+  },
+  {
+    "id": "elig-existing-cards",
+    "category": "Eligibility",
+    "q": "I already have credit cards from other banks. Can I still apply?",
+    "a": "Yes. Holding other cards does not stop you from applying. A history of on-time payments on your existing cards actually helps your application. The bank looks at your total existing credit limits and repayment record.",
+    "keywords": ["existing card", "other bank", "already have", "multiple cards", "second card"]
+  },
+  {
+    "id": "apply-process",
+    "category": "Application",
+    "q": "How do I apply and how long does it take?",
+    "a": "The application is fully digital. You fill a short form, complete video KYC with PAN and Aadhaar, and upload income proof for unsecured cards. A decision usually comes within 2 working days of completing KYC. A virtual card is available in the Sample Bank app as soon as you are approved, and the physical card arrives within 7 working days.",
+    "keywords": ["apply", "application", "process", "how long", "time", "delivery", "approval", "virtual card", "steps"]
+  },
+  {
+    "id": "apply-track",
+    "category": "Application",
+    "q": "How can I track my application status?",
+    "a": "You can track it in the Sample Bank app or on the website under Track Application using your mobile number and the application reference number sent by SMS.",
+    "keywords": ["track", "status", "application status", "reference number", "pending"]
+  },
+  {
+    "id": "apply-rejection",
+    "category": "Application",
+    "q": "What if my application is rejected?",
+    "a": "You will get an SMS and email with the outcome. You can re-apply for an unsecured card after 6 months, or apply right away for Sample Secure against a fixed deposit, which has no income or credit score requirement.",
+    "keywords": ["rejected", "declined", "denied", "not approved", "reapply"]
+  },
+  {
+    "id": "apply-cibil-impact",
+    "category": "Credit score",
+    "q": "Will applying for a card reduce my CIBIL score?",
+    "a": "Applying involves one hard enquiry with the credit bureaus. A single enquiry usually causes only a small, temporary dip. What hurts a score is many applications in a short period or missed payments. Used well, a card improves your score over time.",
+    "keywords": ["cibil", "score drop", "hard enquiry", "inquiry", "impact", "reduce score", "affect score"]
+  },
+  {
+    "id": "score-build",
+    "category": "Credit score",
+    "q": "How does a credit card help build a credit score?",
+    "a": "Your payment history is reported to the credit bureaus every month. Paying the full bill on time and keeping usage under about 30% of your limit steadily improves your score, which helps later with home and car loans.",
+    "keywords": ["build score", "improve score", "credit history", "utilisation", "utilization", "30 percent"]
+  },
+  {
+    "id": "fees-annual-waiver",
+    "category": "Fees",
+    "q": "How does the annual fee waiver work?",
+    "a": "Sample Zero and Sample Secure are lifetime free. For the others, the annual fee is waived when your spends in the previous card year cross a threshold: ₹60,000 for Sample Drive, ₹1,20,000 for Sample Spark and ₹4,00,000 for Sample Voyage. Rent, wallet loads and cash withdrawals do not count toward the threshold.",
+    "keywords": ["annual fee", "waiver", "waived", "renewal", "yearly fee", "reverse fee", "spend threshold", "joining fee"]
+  },
+  {
+    "id": "fees-hidden",
+    "category": "Fees",
+    "q": "Are there any hidden charges?",
+    "a": "No hidden charges. If you pay your full bill by the due date you pay no interest at all. Charges apply only in specific cases: interest on unpaid balances, a late payment fee if you miss the due date, 2.5% on cash withdrawals, forex markup on international spends, and 1% on rent payments. 18% GST applies on fees and interest. Everything is listed in the Most Important Terms and Conditions sent with the card.",
+    "keywords": ["hidden", "charges", "extra fee", "fine print", "mitc", "terms", "conditions"]
+  },
+  {
+    "id": "fees-interest",
+    "category": "Fees",
+    "q": "What interest is charged and how can I avoid it?",
+    "a": "Interest is 3.5% per month on unpaid balances, or 2.99% per month on Sample Voyage. You avoid it completely by paying the total amount due by the due date. You then get up to 48 days of interest-free credit on purchases.",
+    "keywords": ["interest", "apr", "finance charge", "interest free", "48 days", "avoid interest", "rate"]
+  },
+  {
+    "id": "fees-late",
+    "category": "Fees",
+    "q": "What happens if I miss a payment or pay only the minimum due?",
+    "a": "If you miss the due date, a late fee applies: nil for dues up to ₹500, ₹500 up to ₹5,000, ₹750 up to ₹10,000 and ₹1,200 above that, and it may be reported to credit bureaus. Paying only the minimum due, which is 5% of the outstanding or ₹200, avoids the late fee but interest is charged on the remaining balance.",
+    "keywords": ["late fee", "miss payment", "minimum due", "minimum amount", "delay", "penalty", "overdue"]
+  },
+  {
+    "id": "fees-cash",
+    "category": "Fees",
+    "q": "Can I withdraw cash from an ATM with the card?",
+    "a": "Yes, up to your cash limit, but it is expensive: a fee of 2.5% of the amount, minimum ₹500, and interest from the day of withdrawal with no interest-free period. It is best kept for emergencies.",
+    "keywords": ["cash", "atm", "withdraw", "cash advance", "cash limit"]
+  },
+  {
+    "id": "fees-forex",
+    "category": "Fees",
+    "q": "What are the charges for using the card abroad or on foreign websites?",
+    "a": "International spends carry a forex markup of 3.5% on most cards and only 1.99% on Sample Voyage, plus GST on the markup. International usage is switched off by default; you can switch it on in the Sample Bank app before you travel.",
+    "keywords": ["forex", "international", "abroad", "foreign", "markup", "overseas", "currency", "dollar"]
+  },
+  {
+    "id": "rewards-cashback-credit",
+    "category": "Rewards",
+    "q": "When and how is cashback credited?",
+    "a": "Cashback earned in a billing cycle is credited automatically to your next statement, reducing your bill. There is nothing to redeem manually and cashback does not expire.",
+    "keywords": ["cashback", "credited", "when", "statement credit", "redeem cashback", "expire"]
+  },
+  {
+    "id": "rewards-miles",
+    "category": "Rewards",
+    "q": "How do Voyage Miles work and do they expire?",
+    "a": "Sample Voyage earns 5 miles per ₹100 on flights and hotels and 2 miles per ₹100 elsewhere. One mile is worth ₹1 when you book flights or hotels on the Sample Bank travel portal. Miles are valid for 3 years from the month they are earned.",
+    "keywords": ["miles", "voyage miles", "redeem", "expiry", "points", "travel portal", "value"]
+  },
+  {
+    "id": "rewards-exclusions",
+    "category": "Rewards",
+    "q": "Which spends do not earn rewards?",
+    "a": "Fuel, rent payments, wallet loads, cash withdrawals and EMI transactions do not earn cashback or miles on Sample Zero, Spark, Voyage and Secure. Sample Drive is the exception for fuel: it gives 5% value back on fuel up to ₹250 per month.",
+    "keywords": ["exclusions", "not eligible", "no cashback", "fuel", "rent", "wallet", "excluded"]
+  },
+  {
+    "id": "lounge-access",
+    "category": "Benefits",
+    "q": "How does airport lounge access work?",
+    "a": "Sample Spark gives 4 domestic lounge visits a year, 1 per quarter. Sample Voyage gives 8 domestic visits a year, 2 per quarter, and 4 international visits a year, 1 per quarter. Just present your card at a participating lounge; a ₹2 authorisation charge is taken and reversed. Unused visits do not carry forward.",
+    "keywords": ["lounge", "airport", "complimentary", "visits", "international lounge", "domestic lounge"]
+  },
+  {
+    "id": "fuel-surcharge",
+    "category": "Benefits",
+    "q": "What is the fuel surcharge waiver?",
+    "a": "Fuel stations add a 1% surcharge on card payments. Sample Bank cards waive it on fuel transactions between ₹400 and ₹4,000, up to ₹100 per month on Sample Zero and Spark and up to ₹250 per month on Sample Drive.",
+    "keywords": ["fuel surcharge", "petrol", "diesel", "surcharge waiver", "fuel"]
+  },
+  {
+    "id": "upi-link",
+    "category": "Usage",
+    "q": "Can I use the credit card for UPI payments?",
+    "a": "Yes, with the RuPay variant of Sample Zero. Link it in any UPI app and scan and pay at merchants like you do with a bank account. UPI payments to merchants earn 1% cashback. Person-to-person transfers are not allowed on credit card UPI.",
+    "keywords": ["upi", "rupay", "scan and pay", "gpay", "phonepe", "paytm", "qr"]
+  },
+  {
+    "id": "emi-convert",
+    "category": "Usage",
+    "q": "Can I convert purchases into EMI?",
+    "a": "Yes. Any purchase of ₹2,500 or more can be converted in the Sample Bank app into EMI for 3 to 24 months at 15% per year on a reducing balance, with a one-time processing fee of 1%, minimum ₹99.",
+    "keywords": ["emi", "instalment", "installment", "convert", "no cost emi", "tenure"]
+  },
+  {
+    "id": "credit-limit",
+    "category": "Usage",
+    "q": "What credit limit will I get and can it be increased?",
+    "a": "Your limit is decided at approval based on your income and credit history, so it cannot be promised in advance. After 6 months of on-time payments you can request a limit increase in the Sample Bank app with updated income proof. For Sample Secure the limit is 90% of your fixed deposit.",
+    "keywords": ["credit limit", "limit", "increase limit", "enhancement", "how much limit"]
+  },
+  {
+    "id": "add-on",
+    "category": "Usage",
+    "q": "Can I get add-on cards for my family?",
+    "a": "Yes. You can get up to 3 add-on cards free for family members aged 18 or above. They share your credit limit, and you can set a separate spending limit for each one in the app.",
+    "keywords": ["add on", "addon", "supplementary", "family", "spouse", "parents", "children"]
+  },
+  {
+    "id": "billing-cycle",
+    "category": "Billing",
+    "q": "How does the billing cycle work and how do I pay the bill?",
+    "a": "A statement is generated once a month and the due date is 18 days after it. You can pay by UPI, net banking, NEFT or the Sample Bank app, or set up autopay from your bank account for the full amount or the minimum due.",
+    "keywords": ["bill", "statement", "billing cycle", "due date", "pay bill", "autopay", "payment methods"]
+  },
+  {
+    "id": "security-lost",
+    "category": "Security",
+    "q": "What should I do if my card is lost or stolen?",
+    "a": "Block it instantly in the Sample Bank app or through the 24x7 helpline in the app. You have zero liability for fraudulent transactions made after you report the loss. A replacement card costs ₹100 and reaches you in 7 working days.",
+    "keywords": ["lost", "stolen", "block", "replace", "replacement", "missing card"]
+  },
+  {
+    "id": "security-fraud",
+    "category": "Security",
+    "q": "How safe is the card against fraud?",
+    "a": "Every online transaction needs an OTP, the card supports tokenisation so merchants do not store your card number, and you can lock the card, set limits and switch international or contactless usage on or off in the app. If you report an unauthorised transaction within 3 days you have zero liability.",
+    "keywords": ["fraud", "safe", "security", "otp", "unauthorised", "unauthorized", "scam", "tokenisation", "lock card"]
+  },
+  {
+    "id": "security-never-share",
+    "category": "Security",
+    "q": "Will the bank ever ask for my OTP, PIN, CVV or full card number?",
+    "a": "Never. Sample Bank and its agents will never ask for your OTP, PIN, CVV, full card number, or full Aadhaar or PAN number on a call. All KYC is done only inside the secure application link. If anyone asks for these on a call, hang up.",
+    "keywords": ["otp", "pin", "cvv", "share", "ask", "genuine call", "fake call", "verify caller", "aadhaar number", "pan number"]
+  },
+  {
+    "id": "disputes",
+    "category": "Billing",
+    "q": "How do I dispute a wrong transaction?",
+    "a": "Raise a dispute in the Sample Bank app within 30 days of the statement date. The disputed amount is put on hold while the bank investigates, which usually takes up to 30 days.",
+    "keywords": ["dispute", "wrong charge", "chargeback", "refund", "incorrect transaction", "double charge"]
+  },
+  {
+    "id": "closing-card",
+    "category": "Usage",
+    "q": "How do I close the card and will it affect my credit score?",
+    "a": "You can close the card any time in the app or through the helpline after clearing your dues; there is no closure fee. Closing an old card can slightly lower your score because it reduces your total available credit, so a lifetime-free card is usually worth keeping.",
+    "keywords": ["close", "cancel", "closure", "cancel card", "stop card"]
+  },
+  {
+    "id": "balance-transfer",
+    "category": "Usage",
+    "q": "Can I transfer outstanding balance from another bank's card?",
+    "a": "Yes. After your card is issued you can transfer a balance from another bank's credit card at 1.49% per month for 3 or 6 months, with a 1% processing fee, subject to your available limit.",
+    "keywords": ["balance transfer", "transfer balance", "other card dues", "consolidate"]
+  },
+  {
+    "id": "upgrade-card",
+    "category": "Usage",
+    "q": "Can I upgrade my card later?",
+    "a": "Yes. After 12 months of on-time payments you can request an upgrade in the Sample Bank app, for example from Sample Zero to Spark or Voyage, subject to the income and credit criteria of the new card. Sample Secure holders are also reviewed for an unsecured card after 12 months.",
+    "keywords": ["upgrade", "better card", "change card", "switch card"]
+  },
+  {
+    "id": "insurance-cover",
+    "category": "Benefits",
+    "q": "Does the card come with any insurance?",
+    "a": "Sample Voyage includes complimentary cover for lost baggage and flight delays on tickets booked with the card. All cards carry zero-liability protection for lost-card fraud once reported. The other cards do not include travel or accident insurance.",
+    "keywords": ["insurance", "cover", "baggage", "flight delay", "accident", "protection"]
+  },
+  {
+    "id": "privacy-dnd",
+    "category": "Privacy",
+    "q": "How is my data used and how do I stop sales calls?",
+    "a": "Your details are used only to process your application or the callback you asked for, and are not sold to third parties. If you do not want further calls, say so and you will be added to the do-not-call list immediately.",
+    "keywords": ["privacy", "data", "dnd", "do not call", "stop calling", "unsubscribe", "spam"]
+  },
+  {
+    "id": "compare-cards",
+    "category": "Products",
+    "q": "Which Sample Bank card is best for me?",
+    "a": "It depends on where you spend. Sample Zero suits everyday and online spends with no fee. Sample Drive suits fuel and household bills. Sample Spark suits shopping, food delivery and entertainment. Sample Voyage suits frequent travellers. Sample Secure suits anyone building credit or without income proof.",
+    "keywords": ["best card", "which card", "compare", "difference", "recommend", "suitable"]
+  }
+]

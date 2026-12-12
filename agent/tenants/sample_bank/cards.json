@@ -1,0 +1,274 @@
+{
+  "bank": {
+    "name": "Sample Bank",
+    "advisor": "Meera",
+    "role": "a credit card advisor at Sample Bank",
+    "disclaimer": "Sample Bank is a fictional bank created for this demo. All products, fees and terms are sample data.",
+    "greeting": "Hi, I'm Meera, an AI assistant from Sample Bank. I can help you find the right credit card, and you can speak to me in English or Hindi. To start, where do you spend the most each month: shopping, fuel, travel, or something else?",
+    "identity_rule": "Sample Bank is a fictional bank made up for this demo. If the customer asks whether you are really from a bank, whether this is an official service, or whether the bank is real, say plainly that this is a demonstration with a made-up bank and that no real application is created.",
+    "official_channel": "the official Sample Bank app",
+    "lead_next_step": "An SMS with a secure link is sent to this number. The customer completes a short form and video KYC there. A decision usually comes within 2 working days of KYC."
+  },
+  "common_terms": {
+    "interest_free_period": "Up to 48 days on purchases, if the previous bill was paid in full by the due date.",
+    "interest_rate": "3.5% per month (42% per year) on unpaid balances for all cards except Sample Voyage, which is 2.99% per month (35.88% per year).",
+    "minimum_amount_due": "5% of the outstanding amount or ₹200, whichever is higher.",
+    "late_payment_fee": "Nil for dues up to ₹500; ₹500 for dues from ₹501 to ₹5,000; ₹750 for dues from ₹5,001 to ₹10,000; ₹1,200 for dues above ₹10,000.",
+    "cash_advance_fee": "2.5% of the amount withdrawn, minimum ₹500. Interest applies from the day of withdrawal; there is no interest-free period on cash.",
+    "over_limit_fee": "2.5% of the over-limit amount, minimum ₹550.",
+    "forex_markup": "3.5% on international transactions for all cards except Sample Voyage, which is 1.99%.",
+    "gst": "18% GST applies on all fees, charges and interest.",
+    "rent_payment_fee": "1% of the transaction amount on rent payments made through third-party apps.",
+    "emi_conversion": "Purchases of ₹2,500 or more can be converted to EMI for 3 to 24 months at 15% per year on a reducing balance, with a one-time processing fee of 1% (minimum ₹99).",
+    "add_on_cards": "Up to 3 add-on cards for family members aged 18 or above, free of charge.",
+    "card_replacement_fee": "₹100 for a lost or damaged card.",
+    "application_process": "Fully digital: a short online form, then video KYC with PAN and Aadhaar, plus income proof for unsecured cards. A decision usually comes within 2 working days of completing KYC. A virtual card is available in the Sample Bank app as soon as the application is approved, and the physical card is delivered within 7 working days.",
+    "credit_bureau_check": "Applying involves one hard enquiry with the credit bureaus. A single enquiry usually causes only a small, temporary dip in the credit score.",
+    "approval": "Approval is always subject to verification and the bank's credit policy. Nobody can guarantee approval in advance."
+  },
+  "cards": [
+    {
+      "id": "sample_zero",
+      "name": "Sample Zero",
+      "tagline": "Lifetime-free cashback card for everyday spends",
+      "best_for": [
+        "first credit card",
+        "online shopping",
+        "UPI payments",
+        "people who do not want any annual fee"
+      ],
+      "fit": {
+        "online_shopping": 3,
+        "fuel": 1.5,
+        "travel": 1,
+        "dining_entertainment": 2,
+        "groceries_bills": 2.5,
+        "everyday": 3.5
+      },
+      "pitch_points": [
+        "1.5% cashback on online spends and 1% everywhere else",
+        "lifetime free, with no joining or annual fee"
+      ],
+      "joining_fee": 0,
+      "annual_fee": 0,
+      "fee_note": "Lifetime free. No joining fee and no annual fee, ever.",
+      "fee_waiver_spend": null,
+      "rewards": [
+        "1.5% unlimited cashback on online spends",
+        "1% cashback on offline spends and on UPI payments made with the RuPay variant",
+        "No cashback on fuel, rent, wallet loads and EMI transactions"
+      ],
+      "welcome_benefit": "₹250 cashback on the first transaction made within 30 days of card issue.",
+      "other_benefits": [
+        "1% fuel surcharge waiver on fuel transactions between ₹400 and ₹4,000, up to ₹100 per month",
+        "Available on RuPay (can be linked to UPI apps) or Visa"
+      ],
+      "lounge_access": "None",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.5,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "min_monthly_income": 25000,
+        "min_annual_itr_self_employed": 300000,
+        "min_credit_score": 700,
+        "new_to_credit_ok": true,
+        "secured": false
+      }
+    },
+    {
+      "id": "sample_drive",
+      "name": "Sample Drive",
+      "tagline": "Fuel and household bills card for daily commuters",
+      "best_for": [
+        "fuel",
+        "daily commute by car or bike",
+        "groceries",
+        "utility bills"
+      ],
+      "fit": {
+        "online_shopping": 0.5,
+        "fuel": 4,
+        "travel": 0.5,
+        "dining_entertainment": 0.5,
+        "groceries_bills": 3.5,
+        "everyday": 1.5
+      },
+      "pitch_points": [
+        "5% back on fuel, up to ₹250 a month",
+        "2% back on groceries and utility bills, up to ₹200 a month"
+      ],
+      "joining_fee": 499,
+      "annual_fee": 499,
+      "fee_note": "₹499 plus GST joining fee and ₹499 plus GST annual fee. The annual fee is waived if you spend ₹60,000 or more in the previous year.",
+      "fee_waiver_spend": 60000,
+      "rewards": [
+        "5% value back on fuel at any fuel station, up to ₹250 per month",
+        "2% value back on groceries and utility bill payments, up to ₹200 per month",
+        "0.5% value back on all other spends"
+      ],
+      "welcome_benefit": "₹500 fuel voucher on spending ₹5,000 within the first 45 days.",
+      "other_benefits": [
+        "1% fuel surcharge waiver, up to ₹250 per month",
+        "Complimentary 24x7 roadside assistance, 4 times a year"
+      ],
+      "lounge_access": "None",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.5,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "min_monthly_income": 30000,
+        "min_annual_itr_self_employed": 400000,
+        "min_credit_score": 700,
+        "new_to_credit_ok": false,
+        "secured": false
+      }
+    },
+    {
+      "id": "sample_spark",
+      "name": "Sample Spark",
+      "tagline": "Shopping, food delivery and entertainment card",
+      "best_for": [
+        "online shopping",
+        "food delivery and dining",
+        "OTT and movies",
+        "young professionals"
+      ],
+      "fit": {
+        "online_shopping": 4,
+        "fuel": 1,
+        "travel": 2,
+        "dining_entertainment": 4,
+        "groceries_bills": 1.5,
+        "everyday": 2
+      },
+      "pitch_points": [
+        "5% cashback on shopping, food delivery and movies, up to ₹1,000 a month",
+        "1% cashback on everything else"
+      ],
+      "joining_fee": 999,
+      "annual_fee": 999,
+      "fee_note": "₹999 plus GST joining fee and ₹999 plus GST annual fee. The annual fee is waived if you spend ₹1,20,000 or more in the previous year.",
+      "fee_waiver_spend": 120000,
+      "rewards": [
+        "5% cashback on partner brands for e-commerce, food delivery, OTT subscriptions and movie tickets, up to ₹1,000 per month",
+        "1% unlimited cashback on all other spends",
+        "No cashback on fuel, rent, wallet loads and EMI transactions"
+      ],
+      "welcome_benefit": "Shopping vouchers worth ₹1,000 once the joining fee is paid.",
+      "other_benefits": [
+        "Buy one get one free on movie tickets once a month, up to ₹250",
+        "1% fuel surcharge waiver, up to ₹100 per month"
+      ],
+      "lounge_access": "4 domestic airport lounge visits per year (1 per quarter).",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.5,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 60,
+        "min_monthly_income": 40000,
+        "min_annual_itr_self_employed": 500000,
+        "min_credit_score": 720,
+        "new_to_credit_ok": false,
+        "secured": false
+      }
+    },
+    {
+      "id": "sample_voyage",
+      "name": "Sample Voyage",
+      "tagline": "Premium travel card with lounge access and low forex markup",
+      "best_for": [
+        "frequent flyers",
+        "international travel",
+        "hotel stays",
+        "high spenders"
+      ],
+      "fit": {
+        "online_shopping": 1,
+        "fuel": 0.5,
+        "travel": 4,
+        "dining_entertainment": 1,
+        "groceries_bills": 0.5,
+        "everyday": 1
+      },
+      "pitch_points": [
+        "5 Voyage Miles per ₹100 on flights and hotels",
+        "8 domestic and 4 international lounge visits a year"
+      ],
+      "joining_fee": 2999,
+      "annual_fee": 2999,
+      "fee_note": "₹2,999 plus GST joining fee and ₹2,999 plus GST annual fee. The annual fee is waived if you spend ₹4,00,000 or more in the previous year.",
+      "fee_waiver_spend": 400000,
+      "rewards": [
+        "5 Voyage Miles per ₹100 spent on flights and hotels",
+        "2 Voyage Miles per ₹100 on all other spends",
+        "1 Voyage Mile is worth ₹1 when redeemed for flights or hotels on the Sample Bank travel portal",
+        "No miles on fuel, rent, wallet loads and EMI transactions"
+      ],
+      "welcome_benefit": "5,000 bonus Voyage Miles, worth ₹5,000 on travel bookings, on spending ₹50,000 within the first 60 days.",
+      "other_benefits": [
+        "Forex markup of only 1.99% on international spends",
+        "Complimentary cover for lost baggage and flight delays on tickets booked with the card",
+        "Lower interest rate of 2.99% per month"
+      ],
+      "lounge_access": "8 domestic lounge visits per year (2 per quarter) and 4 international lounge visits per year (1 per quarter).",
+      "forex_markup_pct": 1.99,
+      "interest_rate_monthly_pct": 2.99,
+      "eligibility": {
+        "min_age": 21,
+        "max_age": 65,
+        "min_monthly_income": 100000,
+        "min_annual_itr_self_employed": 1200000,
+        "min_credit_score": 750,
+        "new_to_credit_ok": false,
+        "secured": false
+      }
+    },
+    {
+      "id": "sample_secure",
+      "name": "Sample Secure",
+      "tagline": "Card against a fixed deposit, for building or rebuilding credit",
+      "best_for": [
+        "no credit history",
+        "low credit score",
+        "students and homemakers",
+        "no income proof"
+      ],
+      "fit": {},
+      "pitch_points": [
+        "no income proof or credit history needed",
+        "it builds your credit score, with 1% cashback on all spends"
+      ],
+      "joining_fee": 0,
+      "annual_fee": 0,
+      "fee_note": "Lifetime free. It is issued against a Sample Bank fixed deposit of at least ₹20,000.",
+      "fee_waiver_spend": null,
+      "rewards": [
+        "1% cashback on all spends",
+        "No cashback on fuel, rent, wallet loads and EMI transactions"
+      ],
+      "welcome_benefit": "None",
+      "other_benefits": [
+        "Credit limit of 90% of the fixed deposit amount",
+        "The fixed deposit keeps earning interest",
+        "No income proof and no credit history needed",
+        "Payment history is reported to all credit bureaus, which helps build a credit score",
+        "Reviewed for an upgrade to an unsecured card after 12 months of on-time payments"
+      ],
+      "lounge_access": "None",
+      "forex_markup_pct": 3.5,
+      "interest_rate_monthly_pct": 3.5,
+      "eligibility": {
+        "min_age": 18,
+        "max_age": 75,
+        "min_monthly_income": 0,
+        "min_annual_itr_self_employed": 0,
+        "min_credit_score": 0,
+        "new_to_credit_ok": true,
+        "secured": true,
+        "min_fixed_deposit": 20000
+      }
+    }
+  ]
+}

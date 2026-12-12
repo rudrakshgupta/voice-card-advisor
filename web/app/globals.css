@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-paper: #f5f3ee;
+  --color-ink: #1b1a17;
+  --color-muted: #6b675f;
+  --color-line: #e3dfd6;
+  --color-accent: #0b6e63;
+  --color-accent-strong: #095a51;
+  --color-accent-soft: #e4f1ee;
+  --color-good: #1f7a4d;
+  --color-good-soft: #e8f4ec;
+  --color-bad: #b3372b;
+  --color-bad-soft: #fbecea;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Hindi text falls back to the system Devanagari font; give it room to breathe. */
+:lang(hi) {
+  line-height: 1.7;
+}

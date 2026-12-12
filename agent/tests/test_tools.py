@@ -1,0 +1,155 @@
+"""Tests for the tools the LLM calls, run without any model or network.
+
+They check the guardrails that must hold no matter what the model does:
+no lead without consent, no lead with a bad number, facts remembered across
+tools, and that the page is told about each step.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ.setdefault("SARVAM_API_KEY", "not-a-real-key")  # only needed to construct objects
+
+from leads import LeadStore  # noqa: E402
+from sales_agent import CallState, CardSalesAgent  # noqa: E402
+from summary import disposition  # noqa: E402
+from ui import redact  # noqa: E402
+
+
+class FakeUi:
+    def __init__(self) -> None:
+        self.events: list[tuple[str, dict]] = []
+
+    def emit(self, event_type: str, **data) -> None:
+        self.events.append((event_type, data))
+
+    def types(self) -> list[str]:
+        return [t for t, _ in self.events]
+
+
+@pytest.fixture
+def call(tmp_path, monkeypatch):
+    monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
+    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+    ui, state = FakeUi(), CallState()
+    ended = []
+
+    async def on_end() -> None:
+        ended.append(True)
+
+    agent = CardSalesAgent(room_name="room-1", store=LeadStore(), ui=ui, state=state, on_end_call=on_end)
+    return agent, ui, state, tmp_path / "leads.jsonl"
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def stored(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def test_agent_exposes_exactly_the_expected_tools(call):
+    agent, *_ = call
+    assert sorted(t.id for t in agent.tools) == [
+        "check_eligibility", "end_call", "recommend_card", "register_do_not_call",
+        "save_lead", "schedule_callback", "search_faq",
+    ]
+
+
+def test_profile_is_remembered_across_tools(call):
+    agent, ui, state, _ = call
+    r = run(agent.recommend_card(None, primary_spend="travel", monthly_income=150000, employment="salaried"))
+    assert r["recommended_card"]["name"] == "Sample Voyage"
+    # Eligibility is asked with only the age; income and employment come from the earlier call.
+    e = run(agent.check_eligibility(None, card="Voyage", age=34))
+    assert e["status"] == "likely_eligible"
+    assert state.profile == {"primary_spend": "travel", "monthly_income": 150000, "employment": "salaried", "age": 34}
+    assert ui.types() == ["profile", "recommendation", "profile", "eligibility"]
+
+
+def test_tools_accept_the_loose_arguments_a_real_model_sends(call):
+    # Seen in the first live run: sarvam-105b-conversations fills unknown arguments with
+    # the string "null" and sends numbers and booleans as text.
+    agent, ui, state, _ = call
+    r = run(
+        agent.recommend_card(
+            None, primary_spend="travel", monthly_income="150000", employment="salaried",
+            fee_preference="null", travels_internationally="true", has_credit_history="null",
+            age="null", credit_score="null",
+        )
+    )
+    assert r["recommended_card"]["name"] == "Sample Voyage"
+    assert set(state.profile) == {"primary_spend", "monthly_income", "employment", "travels_internationally"}
+    understood = dict(ui.events)["profile"]["profile"]  # what the page is told, after cleaning
+    assert understood["monthly_income"] == 150000 and understood["travels_internationally"] is True
+    e = run(agent.check_eligibility(None, card="Sample Voyage", age="34", credit_score="null"))
+    assert e["status"] == "likely_eligible"
+    lead = run(agent.save_lead(None, full_name="Asha Rao", mobile_number="9876543210", consent_to_contact=True, card="null", city="null"))
+    assert lead["saved"] is True and lead["card"] == "Sample Voyage"
+    assert state.lead["city"] is None
+
+
+def test_lead_is_refused_without_consent_or_with_a_bad_number(call):
+    agent, ui, state, path = call
+    no_consent = run(agent.save_lead(None, full_name="Asha Rao", mobile_number="9876543210", consent_to_contact=False))
+    assert no_consent["saved"] is False and "Consent" in no_consent["error"]
+    bad_number = run(agent.save_lead(None, full_name="Asha Rao", mobile_number="12345", consent_to_contact=True))
+    assert bad_number["saved"] is False
+    assert stored(path) == [] and state.lead is None and "lead" not in ui.types()
+
+
+def test_lead_is_saved_with_the_recommended_card_and_masked_for_the_page(call):
+    agent, ui, state, path = call
+    run(agent.recommend_card(None, primary_spend="fuel", monthly_income=45000, employment="salaried"))
+    r = run(agent.save_lead(None, full_name=" Asha Rao ", mobile_number="+91 98765 43210", consent_to_contact=True))
+    assert r["saved"] is True and r["card"] == "Sample Drive"
+    record = stored(path)[0]
+    assert record["kind"] == "lead" and record["phone"] == "9876543210" and record["name"] == "Asha Rao"
+    assert record["consent_to_contact"] is True and record["profile"]["primary_spend"] == "fuel"
+    lead_event = dict(ui.events)["lead"]
+    assert lead_event["phone_masked"] == "••••••3210"
+    assert "9876543210" not in json.dumps(lead_event)  # the full number never goes to the browser
+    assert disposition(state) == "application_started"
+
+
+def test_callback_is_booked_and_bad_slots_are_explained(call):
+    agent, ui, state, path = call
+    bad = run(agent.schedule_callback(None, full_name="Ravi", mobile_number="9876543210", day="tomorrow", time_window="midnight"))
+    assert bad["scheduled"] is False
+    ok = run(agent.schedule_callback(None, full_name="Ravi", mobile_number="9876543210", day="tomorrow", time_window="evening"))
+    assert ok["scheduled"] is True and "5 pm to 7 pm" in ok["slot"]
+    assert stored(path)[0]["kind"] == "callback"
+    assert disposition(state) == "callback_scheduled"
+
+
+def test_do_not_call_wins_over_everything_in_the_disposition(call):
+    agent, ui, state, path = call
+    run(agent.recommend_card(None, primary_spend="everyday"))
+    assert disposition(state) == "pitched_no_commitment"
+    r = run(agent.register_do_not_call(None))
+    assert r["registered"] is True and disposition(state) == "do_not_call"
+    assert stored(path)[0]["kind"] == "do_not_call"
+
+
+def test_faq_tool_tells_the_model_not_to_guess_when_nothing_matches(call):
+    agent, *_ = call
+    hit = run(agent.search_faq(None, query="can I use the card for UPI payments"))
+    assert hit["found"] is True and "RuPay" in hit["answers"][0]["answer"]
+    miss = run(agent.search_faq(None, query="what is the weather in Mumbai"))
+    assert miss["found"] is False and "Do not guess" in miss["instruction"]
+
+
+def test_phone_numbers_are_redacted_from_tool_logs():
+    assert redact('{"mobile_number": "9876543210"}') == '{"mobile_number": "••••••3210"}'
+    assert redact("call +91 98765 43210 now") == "call ••••••3210 now"
+    assert redact("income 150000, age 34") == "income 150000, age 34"

@@ -1,0 +1,5 @@
+# The Sarvam extra pulls in livekit-plugins-sarvam (speech-to-text, LLM, text-to-speech).
+livekit-agents[sarvam]~=1.9.2
+python-dotenv~=1.2
+tzdata
+pypdf~=7.3

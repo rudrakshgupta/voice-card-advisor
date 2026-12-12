@@ -1,0 +1,163 @@
+[
+  {
+    "id": "demo-what-is-this",
+    "category": "About this demo",
+    "q": "Is this really HDFC Bank? Is this an official service?",
+    "a": "No. This is an independent concept demo. It is not run by, affiliated with or endorsed by HDFC Bank. Card details are sample data from the bank's public pages as of 13 December 2026 and may be out of date, and no real application is created. For anything you want to rely on, check hdfc.bank.in.",
+    "keywords": ["real", "official", "genuine", "affiliated", "demo", "fake", "scam", "who are you", "really hdfc"]
+  },
+  {
+    "id": "elig-documents",
+    "category": "Eligibility",
+    "q": "What documents are needed to apply for a credit card?",
+    "a": "You need identity proof, address proof and income proof. Identity and address proof can be a passport, Aadhaar, voter ID or driving licence, and PAN is accepted as identity proof. Income proof can be salary slips, an income tax return, Form 16 or bank statements. In certain cases video KYC is also required.",
+    "keywords": ["documents", "papers", "kyc", "pan", "aadhaar", "salary slip", "itr", "income proof", "address proof", "form 16"]
+  },
+  {
+    "id": "elig-age-income",
+    "category": "Eligibility",
+    "q": "What are the age and income requirements?",
+    "a": "It depends on the card. For salaried applicants the published net monthly income bar is above ₹10,000 for the IndianOil card, above ₹20,000 for MoneyBack+ and Swiggy Ornge, above ₹35,000 for Millennia, and above ₹1,50,000 for Regalia Gold, or ₹1,00,000 for government employees. Most cards are for ages 21 to 60, and Millennia is for ages 21 to 40.",
+    "keywords": ["age", "income", "salary", "minimum", "eligible", "eligibility", "requirement", "criteria"]
+  },
+  {
+    "id": "elig-self-employed",
+    "category": "Eligibility",
+    "q": "Can self-employed people or business owners apply?",
+    "a": "Yes. Self-employed applicants qualify on their income tax return: above ₹6 lakh a year for Millennia, MoneyBack+, Swiggy Ornge and the IndianOil card, and above ₹18 lakh for Regalia Gold. The age range is 21 to 65 for most cards and 21 to 40 for Millennia.",
+    "keywords": ["self employed", "business", "freelancer", "itr", "owner", "professional", "shop"]
+  },
+  {
+    "id": "elig-no-income-proof",
+    "category": "Eligibility",
+    "q": "Can students, homemakers or people without income proof get a card?",
+    "a": "Yes, through a credit card against a fixed deposit. The minimum deposit is ₹15,000, the credit limit is 90% of the deposit, no income proof is required, and the deposit keeps earning interest. It is open from age 18 to 75. Fees and rewards depend on the card variant issued.",
+    "keywords": ["student", "homemaker", "housewife", "no income", "no job", "retired", "fixed deposit", "fd", "secured", "no credit history", "low score"]
+  },
+  {
+    "id": "elig-credit-score",
+    "category": "Credit score",
+    "q": "What credit score or CIBIL score is needed?",
+    "a": "The bank does not publish a minimum score for these cards, so I cannot give you a number. Approval depends on the bank's own assessment of your income and credit history. If your credit history is thin, a card against a fixed deposit needs no income proof.",
+    "keywords": ["cibil", "credit score", "score", "bureau", "minimum score"]
+  },
+  {
+    "id": "apply-cibil-impact",
+    "category": "Credit score",
+    "q": "Will applying for a card reduce my CIBIL score?",
+    "a": "Applying involves a credit bureau enquiry. A single enquiry usually causes only a small, temporary dip. What hurts a score is many applications in a short period or missed payments. Paying your bill on time builds your score over time.",
+    "keywords": ["cibil", "score drop", "hard enquiry", "inquiry", "impact", "reduce score", "affect score", "hurt"]
+  },
+  {
+    "id": "apply-process",
+    "category": "Application",
+    "q": "How do I apply and how long does it take?",
+    "a": "You apply online with your identity, address and income proof, and in certain cases complete video KYC. The bank's application pages say a card is usually delivered within 7 to 10 working days, subject to approval. In this demo no real application is created; to apply for real, use hdfc.bank.in.",
+    "keywords": ["apply", "application", "process", "how long", "time", "delivery", "approval", "steps", "video kyc"]
+  },
+  {
+    "id": "fees-annual-waiver",
+    "category": "Fees",
+    "q": "How does the annual fee waiver work?",
+    "a": "Each card's renewal fee is waived when your spends in the year cross a threshold: ₹50,000 for MoneyBack+ and the IndianOil card, ₹1,00,000 for Millennia, ₹1,50,000 for Swiggy Ornge and ₹4,00,000 for Regalia Gold. GST applies on all fees.",
+    "keywords": ["annual fee", "waiver", "waived", "renewal", "yearly fee", "spend threshold", "joining fee", "free"]
+  },
+  {
+    "id": "fees-hidden",
+    "category": "Fees",
+    "q": "Are there any hidden charges?",
+    "a": "The charges are published in the bank's Most Important Terms and Conditions. If you pay the full bill by the due date there is no interest. Otherwise the main ones are interest on unpaid balances, a late payment charge, 2.5% on cash withdrawals, forex markup on foreign currency spends, and a 1% fee on rent payments. GST applies on all of them.",
+    "keywords": ["hidden", "charges", "extra fee", "fine print", "mitc", "terms", "conditions"]
+  },
+  {
+    "id": "fees-interest",
+    "category": "Fees",
+    "q": "What interest is charged and how can I avoid it?",
+    "a": "Interest on unpaid balances is 3.75% per month, which is 45% a year, excluding GST. You avoid it by paying the total amount due by the due date, which gives up to 50 interest-free days on purchases. The interest-free period does not apply to cash withdrawals or if the previous bill is unpaid.",
+    "keywords": ["interest", "apr", "finance charge", "interest free", "50 days", "avoid interest", "rate"]
+  },
+  {
+    "id": "fees-late",
+    "category": "Fees",
+    "q": "What happens if I pay late?",
+    "a": "A late payment charge applies based on the outstanding balance: nil up to ₹100, ₹100 up to ₹500, ₹500 up to ₹1,000, ₹600 up to ₹5,000, ₹750 up to ₹10,000, ₹900 up to ₹25,000, ₹1,100 up to ₹50,000 and ₹1,300 above that, plus GST. Interest is also charged on the unpaid amount.",
+    "keywords": ["late fee", "late payment", "miss payment", "delay", "penalty", "overdue", "pay late"]
+  },
+  {
+    "id": "fees-cash",
+    "category": "Fees",
+    "q": "Can I withdraw cash with the card?",
+    "a": "Yes, up to a cash limit of 40% of your credit limit. The fee is 2.5% of the amount or ₹500, whichever is higher, and there is no interest-free period on cash, so it is best kept for emergencies.",
+    "keywords": ["cash", "atm", "withdraw", "cash advance", "cash limit"]
+  },
+  {
+    "id": "fees-forex",
+    "category": "Fees",
+    "q": "What are the charges for spending abroad or in foreign currency?",
+    "a": "The foreign currency markup is 3.5% on most of these cards and 2% on Regalia Gold, plus GST.",
+    "keywords": ["forex", "international", "abroad", "foreign", "markup", "overseas", "currency", "dollar"]
+  },
+  {
+    "id": "fees-other-transactions",
+    "category": "Fees",
+    "q": "Are there fees on rent, wallet loads, fuel or utility payments?",
+    "a": "Yes, in some cases. Rent payments carry a 1% fee. A 1% fee also applies on wallet loads above ₹10,000 in a month, on a single fuel transaction above ₹15,000, and on utility payments above ₹50,000 in a month.",
+    "keywords": ["rent", "wallet", "utility", "fuel fee", "transaction fee", "bill payment fee"]
+  },
+  {
+    "id": "lounge-access",
+    "category": "Benefits",
+    "q": "Which card gives airport lounge access?",
+    "a": "Regalia Gold gives 3 lounge visits within India per calendar quarter if you spent ₹60,000 or more in the previous quarter, and 6 visits a year outside India through Priority Pass. Millennia lets you choose one domestic lounge visit as its milestone benefit on ₹1,00,000 of spends in a quarter. The other cards list no lounge access.",
+    "keywords": ["lounge", "airport", "priority pass", "complimentary", "visits", "international lounge", "domestic lounge"]
+  },
+  {
+    "id": "emi-convert",
+    "category": "Usage",
+    "q": "Can I convert purchases into EMI?",
+    "a": "Yes, through SmartEMI. Tenures run from 6 to 48 months, with interest starting at 0.99% per month, and a processing fee applies. Transactions older than 60 days cannot be converted.",
+    "keywords": ["emi", "instalment", "installment", "convert", "smartemi", "tenure"]
+  },
+  {
+    "id": "add-on",
+    "category": "Usage",
+    "q": "Can I get add-on cards for my family?",
+    "a": "Yes. Add-on cards are lifetime free and share your credit limit. You can have up to 3 per primary card, for a spouse, parents, children or siblings aged 18 or above.",
+    "keywords": ["add on", "addon", "supplementary", "family", "spouse", "parents", "children"]
+  },
+  {
+    "id": "upi",
+    "category": "Usage",
+    "q": "Can I use the credit card for UPI payments?",
+    "a": "UPI works with RuPay credit cards. The IndianOil card is available on RuPay and earns 1 Fuel Point for every ₹150 on other purchases including UPI, and MoneyBack+ has a RuPay variant. For the other cards I do not have confirmed information on a RuPay variant.",
+    "keywords": ["upi", "rupay", "scan and pay", "qr"]
+  },
+  {
+    "id": "security-lost",
+    "category": "Security",
+    "q": "What should I do if my card is lost or stolen?",
+    "a": "Block it straight away through NetBanking, the mobile banking app, MyCards or PhoneBanking; the current numbers are on hdfc.bank.in. Your liability is zero after you report the loss.",
+    "keywords": ["lost", "stolen", "block", "hotlist", "missing card"]
+  },
+  {
+    "id": "security-never-share",
+    "category": "Security",
+    "q": "Will anyone ask for my OTP, password or card details on a call?",
+    "a": "No. The bank states that it will never ask for your customer ID, login password, OTP or card details over calls, messages or emails. I will never ask for them either. If anyone does, end the call.",
+    "keywords": ["otp", "pin", "cvv", "password", "share", "ask", "genuine call", "fake call", "card details"]
+  },
+  {
+    "id": "swiggy-old-card",
+    "category": "Products",
+    "q": "What happened to the Swiggy HDFC Bank Credit Card?",
+    "a": "The original Swiggy HDFC Bank Credit Card is being phased out, and holders are moving to Swiggy Ornge or Swiggy BLCK. Swiggy Ornge gives 5% cashback on the Swiggy app and on select online merchants, with a ₹500 fee that is waived on ₹1,50,000 of yearly spends.",
+    "keywords": ["swiggy card", "old swiggy", "phased out", "ornge", "blck", "migrate"]
+  },
+  {
+    "id": "compare-cards",
+    "category": "Products",
+    "q": "Which card is best for me?",
+    "a": "It depends on where you spend. Millennia suits online shopping. Swiggy Ornge suits food delivery. The IndianOil card suits fuel, groceries and bills. Regalia Gold suits travel. MoneyBack+ is the entry-level everyday card. A card against a fixed deposit suits anyone without income proof.",
+    "keywords": ["best card", "which card", "compare", "difference", "recommend", "suitable"]
+  }
+]

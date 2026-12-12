@@ -1,0 +1,156 @@
+"""Runs a real LiveKit AgentSession, in text mode, with a scripted stand-in for the LLM.
+
+This proves the wiring without spending a single token: when the model asks for a
+tool, the framework really calls our Python function with those arguments, the
+result goes back to the model, the conversation history is kept, and the call
+summary can be built from it. What it cannot prove is how a real model behaves;
+that is what evals/run_scenarios.py is for.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ.setdefault("SARVAM_API_KEY", "not-a-real-key")
+
+from livekit.agents import AgentSession, llm  # noqa: E402
+from livekit.agents.llm import ChatChunk, ChoiceDelta, FunctionToolCall  # noqa: E402
+from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS  # noqa: E402
+
+from leads import LeadStore  # noqa: E402
+from sales_agent import CallState, CardSalesAgent  # noqa: E402
+from summary import build_summary, transcript_lines  # noqa: E402
+
+
+class ScriptedLLM(llm.LLM):
+    """Answers each request with the next scripted step: plain text, or (tool_name, arguments)."""
+
+    def __init__(self, steps: list) -> None:
+        super().__init__()
+        self.steps = list(steps)
+        self.requests = 0
+
+    @property
+    def model(self) -> str:
+        return "scripted"
+
+    def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, **_):
+        return ScriptedStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
+
+
+class ScriptedStream(llm.LLMStream):
+    async def _run(self) -> None:
+        model: ScriptedLLM = self._llm  # type: ignore[assignment]
+        model.requests += 1
+        step = model.steps.pop(0)
+        if isinstance(step, tuple):
+            name, args = step
+            delta = ChoiceDelta(
+                role="assistant",
+                tool_calls=[FunctionToolCall(name=name, arguments=json.dumps(args), call_id=f"call_{model.requests}")],
+            )
+        else:
+            delta = ChoiceDelta(role="assistant", content=step)
+        self._event_ch.send_nowait(ChatChunk(id=f"chunk_{model.requests}", delta=delta))
+
+
+class FakeUi:
+    def __init__(self) -> None:
+        self.events: list[str] = []
+
+    def emit(self, event_type: str, **data) -> None:
+        self.events.append(event_type)
+
+
+def test_model_tool_requests_reach_our_tools_and_feed_the_summary(tmp_path, monkeypatch):
+    monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
+    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+
+    async def scenario():
+        ui, state = FakeUi(), CallState()
+
+        async def on_end() -> None:
+            pass
+
+        agent = CardSalesAgent(room_name="room-1", store=LeadStore(), ui=ui, state=state, on_end_call=on_end)
+        model = ScriptedLLM(
+            [
+                # turn 1: the model asks for a recommendation, then speaks
+                ("recommend_card", {"primary_spend": "travel", "monthly_income": 150000, "employment": "salaried"}),
+                "Sample Voyage fits you best. Shall I start the application?",
+                # turn 2: the model saves the lead, then confirms
+                ("save_lead", {"full_name": "Asha Rao", "mobile_number": "9876543210", "consent_to_contact": True}),
+                "Done. You will get an SMS with a secure link shortly.",
+            ]
+        )
+        async with AgentSession(llm=model) as session:
+            await session.start(agent=agent)
+
+            first = await session.run(user_input="I travel a lot for work and earn 1.5 lakh a month.")
+            kinds = [e.type for e in first.events]
+            assert kinds == ["function_call", "function_call_output", "message"], kinds
+            assert first.events[0].item.name == "recommend_card"
+            assert "Sample Voyage" in first.events[1].item.output  # the tool's answer went back to the model
+            assert not first.events[1].item.is_error
+
+            second = await session.run(user_input="Yes. Asha Rao, 9876543210, and you may contact me.")
+            assert [e.type for e in second.events] == ["function_call", "function_call_output", "message"]
+            assert '"saved": true' in second.events[1].item.output.lower().replace("'", '"')
+
+            lines = transcript_lines(session.history)
+            summary = await build_summary(session.history, state, None, reason="test")
+        return ui, state, model, lines, summary
+
+    ui, state, model, lines, summary = asyncio.run(scenario())
+
+    assert model.requests == 4 and model.steps == []  # two model requests per turn: tool call, then reply
+    assert state.recommended["id"] == "sample_voyage"
+    assert state.lead["phone"] == "9876543210"
+    assert ui.events == ["profile", "recommendation", "lead"]
+    assert [line.split(":")[0] for line in lines] == ["Customer", "Agent", "Customer", "Agent"]
+    assert summary["disposition"] == "application_started"
+    assert summary["recommended_card"] == "Sample Voyage"
+    assert summary["lead_reference"] == state.lead["id"]
+    assert summary["customer_turns"] == 2
+    saved = json.loads((tmp_path / "leads.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert saved["card_name"] == "Sample Voyage" and saved["consent_to_contact"] is True
+
+
+def test_reply_language_is_set_in_code_from_the_customers_last_message(tmp_path, monkeypatch):
+    """The model is told which language to answer in on every request; it does not get to guess."""
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+    seen: list[str] = []
+
+    class SpyStream(ScriptedStream):
+        async def _run(self) -> None:
+            prompt = next(i.text_content for i in self._chat_ctx.items if getattr(i, "role", None) == "system")
+            seen.append("hinglish" if "Reply in natural Hinglish" in prompt else "english")
+            await super()._run()
+
+    class SpyLLM(ScriptedLLM):
+        def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, **_):
+            return SpyStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
+
+    async def scenario():
+        async def on_end() -> None:
+            pass
+
+        state = CallState()
+        agent = CardSalesAgent(room_name="r", store=LeadStore(), ui=FakeUi(), state=state, on_end_call=on_end)
+        async with AgentSession(llm=SpyLLM(["a", "b", "c", "d"])) as session:
+            await session.start(agent=agent)
+            await session.run(user_input="Mostly online shopping.")
+            await session.run(user_input="मुझे fuel के लिए card चाहिए")
+            await session.run(user_input="okay")  # one word: stays in Hinglish
+            await session.run(user_input="Actually, please explain all of that to me in English.")
+        return state
+
+    state = asyncio.run(scenario())
+    assert seen == ["english", "hinglish", "hinglish", "english"]
+    assert state.reply_language == "en"
