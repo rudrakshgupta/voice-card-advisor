@@ -1,4 +1,4 @@
-# AI card advisor: a voice agent that sells credit cards
+# Sarathi: a voice agent that sells credit cards
 
 A real-time voice agent that sells credit cards. Open the web app, press **Talk to Meera**, and speak
 in English, Hindi or one of nine other Indian languages. There is no fixed script: start with what you
@@ -26,19 +26,13 @@ The app has two faces on purpose:
 - **Live app:** https://ai-card-advisor-demo.vercel.app (customer page), with the technical view at
   https://ai-card-advisor-demo.vercel.app/console. Use Chrome or Edge and allow the microphone; you can
   also type. The agent runs on LiveKit Cloud in Mumbai and the page on Vercel.
-- **Stack:** Sarvam Saaras v4 → Sarvam 105B → Sarvam Bulbul v4 Flash, orchestrated by LiveKit Agents (open source), with a Next.js front end.
+- **Architecture note, one page:** [docs/architecture-note.pdf](docs/architecture-note.pdf)
+- **Stack:** Sarvam Saaras v4 (speech to text), Sarvam 105B (conversation and tool calls) and Sarvam
+  Bulbul v4 Flash and v3 (text to speech), orchestrated by LiveKit Agents (open source), with a Next.js front end.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    A["Customer speaks<br/>(browser microphone)"] -->|"audio over WebRTC"| B
-    B["<b>Saaras v4</b> · speech to text<br/>also detects when the customer stops talking"] -->|"text"| C
-    C["<b>Sarvam 105B conversations</b> · LLM<br/>decides what to say and which tool to call"] -->|"text"| D
-    D["<b>Bulbul v4 Flash</b> · text to speech<br/>English + Hindi voice persona"] -->|"audio over WebRTC"| E["Customer hears Meera"]
-    C <-->|"tool calls"| T["<b>Tools</b> (stand-ins for bank systems)<br/>recommend_card, check_eligibility → rules in code<br/>search_faq → product knowledge base<br/>save_lead, schedule_callback, register_do_not_call → CRM store"]
-    C -.->|"after the call"| S["<b>Sarvam 105B</b> · writes the CRM call note"]
-```
+![Architecture: the customer's speech goes through Saaras v4, Sarvam 105B and Bulbul inside the LiveKit Agents harness, with tools in plain code](docs/architecture.svg)
 
 Three processes:
 
