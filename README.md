@@ -12,7 +12,7 @@ two bank folders are included:
 
 | Bank folder | What it is |
 |---|---|
-| `hdfc_concept` (what the live app runs) | An independent concept demo for HDFC Bank's credit cards. **Not affiliated with, endorsed by or operated by HDFC Bank.** Card details are sample data taken from public pages on hdfc.bank.in on 13 December 2026 and may be out of date. The page carries a standing notice and no bank logo or colours, the agent says it is a concept demo in its first sentence and whenever asked, no real application is created, and search engines are asked not to index it. |
+| `hdfc_concept` (what the live app runs) | An independent concept demo for HDFC Bank's credit cards. **Not affiliated with, endorsed by or operated by HDFC Bank.** Card details are sample data taken from public pages on hdfc.bank.in on 13 December 2026 and may be out of date. The page carries a standing notice and no bank logo or colours, the agent says it is a concept demo in its first sentence and whenever asked, no real application is created, and search engines are asked not to index it. The advisor product has its own name and mark, Sarathi, and the cards are drawn stand-ins, not the bank's artwork. |
 | `sample_bank` (the default when nothing is set) | A made-up bank with five made-up cards. The offline tests run against it, so they do not break when a real bank changes a fee, and it is safe to show anyone. |
 
 The app has two faces on purpose:
@@ -104,17 +104,38 @@ live APIs.
 - **Which language to answer in** is decided in code. Saaras writes each language in its own script and
   leaves English words in Latin, so Tamil letters mean Tamil. Hindi and Marathi share a script: the
   transcriber's label settles it, or a few common Marathi words in typed text.
+- **Asking for a language by name** works at once, in any language: "Can you talk in Hindi?", "Hindi
+  mein baat karo", "தமிழ் please". The reply to that very sentence is in the language asked for, and it
+  stays there until the customer asks for another or starts speaking one.
 - **Speech that arrives in Roman letters.** On one continuous stream, which is what a call is, Saaras's
   auto-detect settles on a language and then writes every other one as "English" in Roman letters
   ("Enakku travel-ku oru credit card vendum"). In one probe this happened to a call that opened in
-  Tamil. So a Roman-letter transcript that does not read as English is sent to Sarvam's language
-  identifier, the reply is given in that language, and the stream is pinned to it for the rest of the
-  call. Back in English, the stream returns to auto-detect.
+  Tamil. Roman-letter Hindi is recognised from its own common words, with no network call. Any other
+  Roman-letter transcript that does not read as English is sent to Sarvam's language identifier. The
+  reply is given in that language and the stream is pinned to it for the rest of the call. Back in
+  English, the stream returns to auto-detect.
 - **Which voice speaks** is a table, one entry per language (`agent/voices.py`). Each was checked three
   ways: the API accepts the voice for that language, its pitch measures in the female range so Meera
   stays one persona, and Saaras transcribes the speech back correctly.
+- **Chosen before the call, and changed during it.** The language picked on the landing page is
+  what the call opens in: the page sends the code as a participant attribute, `web/app/api/token/route.ts`
+  matches it against the eleven and passes it on as the agent's dispatch metadata, and the agent reads it
+  from `ctx.job.metadata` before its first word. English keeps the fixed greeting, spoken straight by the
+  voice model so the AI disclosure is word for word; any other language is opened by the model instead,
+  with that same disclosure spelled out in its instructions (`open_in` in `agent/agent.py`). During the
+  call a language button does the same thing over an RPC, someone who cannot follow what is being
+  spoken cannot ask for another language out loud, so the names are written in their own scripts.
+- **On the landing page, before any call.** The headline retypes itself through all eleven
+  translations, and one line, "Meera can talk in 11 languages today", can be heard in whichever a visitor
+  picks, in that language's own Meera voice. The eleven clips are generated once by
+  `python make_language_clips.py` from `web/lib/languages.json` and served as files from
+  `web/public/voices/`, so the page makes no API call and plays with no wait. The sentences and the
+  clips live in one file: edit a `say` line, re-run the script for that language, and read it back with
+  `python evals/check_language_clips.py`. Every clip was checked that way on 13 December 2026; each
+  came back correct, with "11" spoken as the language's own word for eleven.
 - **What that does not show.** Whether the speech sounds natural to a native speaker. Synthesized test
-  callers are also cleaner than a person on a phone line.
+  callers are also cleaner than a person on a phone line. The eleven written translations on the
+  landing page have not been read by a native speaker of each language.
 
 ### Sharing a statement (optional)
 
@@ -176,6 +197,7 @@ rather than by changing model. The last five came from spoken tests, one of them
 | Given a loosely worded fee line, it told a customer that "both" the joining and yearly fees were waived by spending. | The fee line now reads "X to join, then Y a year; the yearly fee is waived if you spend Z", the prompt states the rule, and a test pins the wording. |
 | A customer opened with the card they already hold and asked to upgrade it. The agent kept asking where they spend: the tool required a spending category, and the prompt was a fixed funnel. | The tool takes any one fact, the rules handle an upgrade and other stated wants, the prompt has no fixed order, and the harness requires the recommendation step once a need is stated. The call is now a scripted scenario, word for word. |
 | The agent answered 0.25 s after the caller went quiet and cut in on a mid-sentence pause. | It waits one second, and holds longer when the words end on a connector such as "and". A spoken test replays the pause. Replies now begin about two seconds after the caller's last word. |
+| A tester said "Hindi mein baat karo" and was told the agent could only speak English. Their Hindi then showed up in Roman letters for several turns before the call switched. | A language named in a short message is acted on in code on that reply and kept. Roman-letter Hindi is recognised locally instead of waiting on a network call. The prompt lists the languages and forbids claiming English only. |
 | On a live stream, Saaras's language auto-detect settled on one language and wrote Hindi and Tamil speech in Roman letters. | Roman-letter text that does not read as English goes to Sarvam's language identifier, and the stream is pinned to that language. |
 | Given a customer whose words arrived in Roman letters, the model answered in Roman-letter Hindi. | The prompt states for that case that the reply must be in the language's own script. |
 | Bulbul v4 Flash has no female Tamil or Punjabi voice and no Malayalam or Odia voice. | Those four languages are spoken by Bulbul v3; the rest by a v4 voice for that language. |
@@ -184,18 +206,20 @@ rather than by changing model. The last five came from spoken tests, one of them
 
 There are three layers of checks:
 
-- **123 offline tests** for the rules, tools, language choice, turn-taking and statement parsing.
-- **29 scripted scenarios in text** against the real LLM (`agent/evals/run_scenarios.py`): the five
-  required scenarios, one per language, Roman-letter Hindi and Tamil, and calls that start from an
-  existing card, a question, a named card, a stated want, a request to apply, an objection and a
-  vague opener. On the last full run the HDFC concept folder passed 29 of 29 and the sample bank
-  28 of 29. The miss was Roman-letter Hindi answered in English, because the language identifier did
-  not reply within its time limit from the test machine.
-- **14 scripted spoken calls** (`agent/evals/voice_call.py`). A synthetic caller joins a real call and
+- **139 offline tests** for the rules, tools, language choice, turn-taking and statement parsing.
+- **31 scripted scenarios in text** against the real LLM (`agent/evals/run_scenarios.py`): the five
+  required scenarios, one per language, Roman-letter Hindi and Tamil, asking for Hindi or Tamil by
+  name, and calls that start from an existing card, a question, a named card, a stated want, a
+  request to apply, an objection and a vague opener. On the last full run, when there were 29, the
+  HDFC concept folder passed 29 of 29 and the sample bank 28 of 29. The miss was Roman-letter Hindi
+  answered in English, because the language identifier did not reply in time; Hindi no longer depends
+  on it. The two language-request scenarios were added after that run and pass.
+- **15 scripted spoken calls** (`agent/evals/voice_call.py`). A synthetic caller joins a real call and
   speaks synthesized sentences into it as a microphone would. All eleven languages passed a spoken
-  call, as did a mid-call switch from English to Hindi. On the final build the English, Hindi and
-  Tamil calls and the two pause tests were re-run and passed; the other eight language calls were
-  last run on the build before the turn-taking change.
+  call, as did a mid-call switch from English to Hindi. On the final build the call that asks for
+  Hindi in English was run and passed. The English, Hindi and Tamil calls and the two pause tests
+  were last run one build earlier, and the other eight language calls on the build before the
+  turn-taking change. Each spoken call costs about ₹2 to ₹4 of Sarvam credit.
 
 The model is not deterministic, so results differ slightly between runs, which is why all of these
 are meant to be re-run after every prompt or model change. The most common miss is a reply a few
@@ -216,9 +240,10 @@ cd agent
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env.local                             # fill in SARVAM_API_KEY and the LiveKit values
-python -m pytest                                       # 123 offline tests, no keys needed
+python -m pytest                                       # 139 offline tests, no keys needed
 python evals/run_scenarios.py                          # scripted customers, in text, against the real LLM
 python evals/voice_call.py english tamil               # spoken calls by a synthetic caller; needs the agent running
+python evals/check_language_clips.py                   # reads back the landing page's spoken clips
 python agent.py dev                                    # worker: waits for browser calls
 
 # 2. Web app (second terminal)

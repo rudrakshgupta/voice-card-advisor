@@ -4,6 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useAgent, useSession, useSessionMessages } from '@livekit/components-react';
 import { RoomEvent, TokenSource } from 'livekit-client';
 import { UI_TOPIC, emptyCall, reduce, type Summary } from '@/lib/events';
+import { ENGLISH } from '@/lib/languages';
 
 const AGENT_NAME = process.env.NEXT_PUBLIC_AGENT_NAME ?? 'card-advisor';
 
@@ -20,8 +21,14 @@ export type Stage = 'stt' | 'llm' | 'tts' | null;
  * little of this state, the console page shows all of it.
  */
 export function useVoiceCall() {
+  // The language picked on the page before the call. It reaches the agent as a
+  // participant attribute the token route checks and forwards (app/api/token/route.ts),
+  // so the first thing the customer hears is already in it.
+  const [language, setLanguage] = useState(ENGLISH.code);
+
   const session = useSession(tokenSource, {
     agentName: AGENT_NAME,
+    participantAttributes: { language },
     agentConnectTimeoutMilliseconds: 45_000, // a sleeping agent can take 10-20 s to wake
   });
   const agent = useAgent(session);
@@ -160,6 +167,50 @@ export function useVoiceCall() {
     [phase, send],
   );
 
+  // A ringing tone while the call connects, so the wait sounds like a phone call
+  // rather than a page that has stopped responding. It starts from the visitor's
+  // own click on Talk, which is what lets a browser play it at all.
+  const ring = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    if (phase !== 'connecting') {
+      ring.current?.pause();
+      return;
+    }
+    const tone = (ring.current ??= new Audio('/ring.wav'));
+    tone.loop = true;
+    tone.volume = 0.35;
+    tone.currentTime = 0;
+    tone.play().catch(() => {
+      // a browser that will not play it is no reason to hold up the call
+    });
+    return () => tone.pause();
+  }, [phase]);
+
+  /**
+   * Switch the language mid-call, from the page's language button.
+   *
+   * Someone who cannot follow the language being spoken cannot ask for another one
+   * out loud, so this does it for them: the agent pins the new language, switches
+   * its voice, and answers in it from its next sentence.
+   */
+  const changeLanguage = useCallback(
+    async (code: string) => {
+      setLanguage(code);
+      if (phase !== 'live' || !agent.isConnected) return;
+      try {
+        await room.localParticipant.performRpc({
+          destinationIdentity: agent.identity,
+          method: 'set_language',
+          payload: JSON.stringify({ language: code }),
+          responseTimeout: 8_000,
+        });
+      } catch {
+        // the agent also switches when the customer simply speaks the language
+      }
+    },
+    [agent.isConnected, agent.identity, phase, room],
+  );
+
   const live = phase === 'live';
   const stage: Stage = !live
     ? null
@@ -185,7 +236,9 @@ export function useVoiceCall() {
     micOn,
     micBlocked,
     seconds,
+    language,
     messages: messages.length > 0 ? messages : kept,
+    changeLanguage,
     start,
     end,
     toggleMic,

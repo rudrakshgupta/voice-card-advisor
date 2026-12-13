@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/*
+ * The demo's own palette. On the HDFC concept it is deliberately not the bank's:
+ * no navy and red, no logo, so the page cannot be taken for the bank's own.
+ * The amber highlight is used sparingly: the caret, the bullet dots and the icons.
+ */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -11,10 +16,11 @@
   --color-accent: #0b6e63;
   --color-accent-strong: #095a51;
   --color-accent-soft: #e4f1ee;
+  --color-highlight: #d97706;
   --color-good: #1f7a4d;
   --color-good-soft: #e8f4ec;
-  --color-bad: #b3372b;
-  --color-bad-soft: #fbecea;
+  --color-bad: #b3241f;
+  --color-bad-soft: #fbeae9;
 }
 
 :root {
@@ -27,7 +33,12 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-/* Hindi text falls back to the system Devanagari font; give it room to breathe. */
-:lang(hi) {
-  line-height: 1.7;
+/*
+ * Only the Latin text is Geist; the other ten scripts fall back to whatever the
+ * system has. Those fonts set type taller, so give every Indic language room.
+ * Wrapped in :where() so it weighs nothing: any Tailwind leading-* utility on the
+ * element still wins, which is what keeps the headline's eleven lines the same height.
+ */
+:where(:lang(hi), :lang(bn), :lang(gu), :lang(kn), :lang(ml), :lang(mr), :lang(or), :lang(pa), :lang(ta), :lang(te)) {
+  line-height: 1.55;
 }

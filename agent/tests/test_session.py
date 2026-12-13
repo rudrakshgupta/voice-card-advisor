@@ -196,15 +196,17 @@ def test_voice_is_told_the_reply_language_before_each_reply(tmp_path, monkeypatc
     assert state.reply_language == "en"
 
 
-def test_roman_letter_hindi_is_identified_once_and_answered_in_hindi(tmp_path, monkeypatch):
-    """Speech that the live transcriber wrote in Roman letters still gets the right language."""
+def test_roman_letter_speech_gets_the_right_language(tmp_path, monkeypatch):
+    """Speech the live transcriber wrote in Roman letters still gets the right language.
+    Hindi is recognised from its own words with no network call; other languages are named
+    by Sarvam's language identifier, once per sentence."""
     monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
     asked: list[str] = []
     told_voice: list[str] = []
 
     async def identify(text: str) -> str | None:
         asked.append(text)
-        return "hi-IN" if "chahiye" in text else "en-IN"
+        return "ta-IN" if "vendum" in text else "en-IN"
 
     async def scenario():
         async def on_end() -> None:
@@ -215,16 +217,61 @@ def test_roman_letter_hindi_is_identified_once_and_answered_in_hindi(tmp_path, m
             room_name="r", store=LeadStore(), ui=FakeUi(), state=state, on_end_call=on_end,
             on_reply_language=told_voice.append, identify_language=identify,
         )
-        async with AgentSession(llm=ScriptedLLM(["a", "b", "c"])) as session:
+        async with AgentSession(llm=ScriptedLLM(["a", "b", "c", "d"])) as session:
             await session.start(agent=agent)
             await session.run(user_input="I travel a lot for work.")  # reads as English: not asked
-            await session.run(user_input="Mujhe fuel ke liye ek credit card chahiye.")
+            await session.run(user_input="Mujhe fuel ke liye ek credit card chahiye.")  # Hindi: settled locally
             await session.run(user_input="okay")
+            await session.run(user_input="Enakku travel-ku oru credit card vendum.")  # Tamil: identified
         return state
 
     state = asyncio.run(scenario())
-    assert asked == ["Mujhe fuel ke liye ek credit card chahiye."]
-    assert told_voice == ["en", "hi", "hi"] and state.reply_language == "hi"
+    assert asked == ["Enakku travel-ku oru credit card vendum."]
+    assert told_voice == ["en", "hi", "hi", "ta"] and state.reply_language == "ta"
+
+
+def test_a_language_asked_for_by_name_takes_effect_on_that_reply_and_stays(tmp_path, monkeypatch):
+    """A tester said "Hindi mein baat karo" and was told the agent could only speak English.
+    The request is now acted on in code, on the same reply, and kept for the rest of the call."""
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+    prompts_seen: list[str] = []
+    told_voice: list[str] = []
+
+    class SpyStream(ScriptedStream):
+        async def _run(self) -> None:
+            prompts_seen.append(next(i.text_content for i in self._chat_ctx.items if getattr(i, "role", None) == "system"))
+            await super()._run()
+
+    class SpyLLM(ScriptedLLM):
+        def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, **_):
+            return SpyStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
+
+    async def scenario():
+        async def on_end() -> None:
+            pass
+
+        state = CallState()
+        agent = CardSalesAgent(
+            room_name="r", store=LeadStore(), ui=FakeUi(), state=state, on_end_call=on_end,
+            on_reply_language=told_voice.append,
+        )
+        async with AgentSession(llm=SpyLLM(["a", "b", "c", "d"])) as session:
+            await session.start(agent=agent)
+            await session.run(user_input="Can you talk to me in Hindi?")
+            # Their Hindi may still reach us in Roman letters, or as a short English word.
+            await session.run(user_input="I want a card for my trips abroad and for hotels")
+            await session.run(user_input="okay")
+            await session.run(user_input="Switch back to English please.")
+        return state
+
+    state = asyncio.run(scenario())
+    assert told_voice == ["hi", "hi", "hi", "en"]
+    assert "has just asked you to speak Hindi" in prompts_seen[0] and "Hinglish" in prompts_seen[0]
+    assert "Do not copy that" in prompts_seen[0]  # the request came in Roman letters; the reply must not
+    assert "has just asked" not in prompts_seen[1] and "Hinglish" in prompts_seen[1]
+    assert "has just asked you to speak English" in prompts_seen[3]
+    assert "Never say you can only speak English" in prompts_seen[0]
+    assert state.asked_language == "en"
 
 
 def test_a_stated_need_requires_the_card_rules_and_nothing_else_does(tmp_path, monkeypatch):

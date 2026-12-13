@@ -30,7 +30,14 @@ from livekit.agents import Agent, ChatMessage, ModelSettings, RunContext, StopRe
 import kb
 import rules
 from leads import LeadStore, mask_phone, normalize_indian_mobile, resolve_callback_slot, speakable_phone
-from prompts import build_instructions, needs_identification, reply_language_for
+from prompts import (
+    build_instructions,
+    has_indian_script,
+    looks_like_roman_hindi,
+    needs_identification,
+    reply_language_for,
+    requested_language,
+)
 from rules import Profile
 from turns import HOLD_SECONDS, MAX_HOLDS, looks_unfinished, states_a_need
 from ui import UiChannel
@@ -84,6 +91,7 @@ class CallState:
         self.do_not_call = False
         self.language: str | None = None  # language code reported by speech-to-text
         self.reply_language = "en"  # language the agent answers in: a code from prompts.LANGUAGES
+        self.asked_language: str | None = None  # a language the customer asked for by name, until they change it
         self.statement: dict[str, Any] | None = None  # spending totals from a statement the customer shared
         self.statement_spoken = False  # whether the agent has told the customer what that statement showed
 
@@ -163,14 +171,26 @@ class CardSalesAgent(Agent):
              if getattr(i, "type", None) == "message" and i.role == "user"),
             "",
         )
+        asked_now = requested_language(last_said)  # "Hindi mein baat karo": switch on this very reply
+        if asked_now:
+            self._state.asked_language = asked_now
         identified = None
-        if self._identify_language is not None and needs_identification(last_said):
+        if (
+            self._identify_language is not None
+            and not asked_now
+            and needs_identification(last_said)
+            and not looks_like_roman_hindi(last_said)  # Hindi is settled locally, without the wait
+        ):
             # Roman letters that do not read as English: ask what language it is. Asked once
             # per sentence; the framework can run this step twice for the same one.
             if last_said not in self._identified:
                 self._identified[last_said] = await self._identify_language(last_said)
             identified = self._identified[last_said]
-        language = reply_language_for(last_said, self._state.reply_language, self._state.language, identified)
+        language = reply_language_for(
+            last_said, self._state.reply_language, self._state.language, identified, self._state.asked_language
+        )
+        if self._state.asked_language and language != self._state.asked_language and has_indian_script(last_said):
+            self._state.asked_language = language  # they have moved to another language themselves
         self._state.reply_language = language
         if self._on_reply_language is not None:
             self._on_reply_language(language)  # before the reply is generated, so it is spoken in this voice
@@ -179,8 +199,14 @@ class CardSalesAgent(Agent):
             chat_ctx.items[index] = ChatMessage(
                 id=_INSTRUCTIONS_ITEM_ID,
                 role="system",
-                # identified is set only when the customer's words came in Roman letters
-                content=[build_instructions(reply_language=language, roman_input=identified is not None)],
+                content=[
+                    build_instructions(
+                        reply_language=language,
+                        # their words came in Roman letters though the reply must not
+                        roman_input=language != "en" and not has_indian_script(last_said),
+                        just_asked=asked_now is not None,
+                    )
+                ],
             )
         # When a recommendation is due is decided here, not left to the model: the customer has
         # just stated a need, no card has been suggested yet, and they are not asking about a

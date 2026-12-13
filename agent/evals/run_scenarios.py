@@ -347,6 +347,23 @@ SCENARIOS = [
         language="hi",
         arg_check=("recommend_card", "primary_spend", r"fuel"),
     ),
+    # Asking for a language by name, in English. A tester who did this was told the agent
+    # could only speak English. The switch must happen on that very reply.
+    Scenario(
+        "ask_hindi",
+        "Asks in English to be spoken to in Hindi, then speaks Hindi that arrives in Roman letters.",
+        ["Can you talk to me in Hindi?", "Mujhe travel ke liye card chahiye, meri salary do lakh hai, salaried."],
+        must_call=["recommend_card"],
+        language="hi",
+        reply_must_not_match=r"only (speak|talk)|can only|English only|सिर्फ (English|इंग्लिश|अंग्रेज़ी)",
+    ),
+    Scenario(
+        "ask_tamil",
+        "Asks in English to be spoken to in Tamil: the reply is in Tamil.",
+        ["Please speak in Tamil."],
+        language="ta",
+        reply_must_not_match=r"only (speak|talk)|can only|English only",
+    ),
     Scenario(
         "roman_tamil",
         "Tamil in Roman letters: identified, answered in Tamil script.",
@@ -494,7 +511,7 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
         elif not any(block[0] <= point <= block[1] for point in indian):
             failures.append(f"a reply was not written in the customer's language ({sc.language}): {reply[:60]}")
             break
-        elif sc.name.startswith("roman_") and len(indian) < 0.25 * len(re.findall(r"[A-Za-z]", reply)):
+        elif sc.name.startswith(("roman_", "ask_")) and len(indian) < 0.25 * len(re.findall(r"[A-Za-z]", reply)):
             # Roman-letter input: the reply must not mostly copy it. English product words
             # stay in Latin letters, so this only catches a reply that is mainly Roman.
             failures.append(f"a reply was mostly in Roman letters ({sc.language} script expected): {reply[:60]}")

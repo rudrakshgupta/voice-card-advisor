@@ -41,7 +41,7 @@ import kb
 import language_id
 import statement
 from leads import LeadStore
-from prompts import GREETING, LANGUAGES
+from prompts import BANK_NAME, GREETING, LANGUAGES
 from sales_agent import CallState, CardSalesAgent
 from summary import build_summary
 from ui import UiChannel, redact
@@ -139,6 +139,48 @@ def explain_error(stage: str, exc: BaseException) -> str:
     if status and int(status) >= 500 or status in (1011, 1013):
         return "The provider had a temporary server problem."
     return f"The {stage} request failed."
+
+
+def chosen_language(ctx: JobContext) -> str | None:
+    """The language picked on the page before the call, or None for English.
+
+    It arrives as the agent dispatch metadata the token route wrote, which only
+    ever contains a code the route itself matched against LANGUAGES. Anything
+    else here is ignored rather than trusted.
+    """
+    raw = getattr(ctx.job, "metadata", "") or ""
+    if not raw:
+        return None
+    try:
+        code = json.loads(raw).get("language")
+    except (ValueError, AttributeError):
+        logger.warning("ignoring unreadable job metadata")
+        return None
+    if code in LANGUAGES and code != "en":
+        return code
+    return None
+
+
+def open_in(language: str) -> str:
+    """What to tell the model when the call is to open in a language other than English.
+
+    The fixed English greeting carries the concept-demo disclosure word for word.
+    When the customer has asked for another language, that disclosure has to be
+    made in their language instead, so it is spelled out here rather than left to
+    the model to remember.
+    """
+    name = LANGUAGES[language][0]
+    # Each part is listed on its own: given them as one clause, the model once dropped
+    # "not a bank service" from the Hindi greeting.
+    return (
+        f"Greet the customer in {name}, in its own script; product words may stay in English. "
+        "Say all five of these, in this order, and nothing else: "
+        "1. you are Meera, an AI assistant; "
+        f"2. this is an independent concept demo for {BANK_NAME} credit cards; "
+        f"3. it is not a {BANK_NAME} service; "
+        "4. the card details are sample data; "
+        "5. ask what they need today: a new card, an upgrade, or a question about the cards."
+    )
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
@@ -453,7 +495,48 @@ async def entrypoint(ctx: JobContext) -> None:
         lead_store=store.backend,
         max_call_seconds=MAX_CALL_SECONDS,
     )
-    session.say(GREETING)
+    opening = chosen_language(ctx)
+    if opening is None:
+        session.say(GREETING)  # English: fixed wording, spoken the moment the call connects
+    else:
+        # The page asked for another language, so answer in it from the first word.
+        state.reply_language = opening
+        state.asked_language = opening  # holds even when the transcript comes back in Roman letters
+        speak_in(opening)
+        session.generate_reply(instructions=open_in(opening))
+
+    async def rpc_set_language(data: rtc.RpcInvocationData) -> str:
+        """The page's language button calls this mid-call.
+
+        Someone who cannot follow the language being spoken cannot ask for another
+        one out loud, so the page gives them a button instead. It does the same as
+        the customer saying "Hindi mein baat karo": pins the language, switches the
+        voice and what the agent listens for, and answers in it from the next word.
+        """
+        try:
+            code = json.loads(data.payload or "{}").get("language")
+        except ValueError:
+            code = None
+        if code not in LANGUAGES:
+            return json.dumps({"ok": False})
+        state.reply_language = code
+        state.asked_language = code
+        speak_in(code)
+        name = LANGUAGES[code][0]
+        session.interrupt()
+        session.generate_reply(
+            instructions=(
+                f"The customer has just switched the call to {name} using a button on the page. "
+                f"Reply only in {name} from now on, in its own script. Say one short sentence in "
+                f"{name} confirming you will continue in {name}, then ask how you can help."
+            )
+        )
+        return json.dumps({"ok": True, "language": code, "name": name})
+
+    try:
+        ctx.room.local_participant.register_rpc_method("set_language", rpc_set_language)
+    except Exception as exc:  # console mode has no real room
+        logger.debug("set_language rpc not registered: %s", exc)
 
     async def enforce_time_limit() -> None:
         await asyncio.sleep(max(MAX_CALL_SECONDS - 40, 30))

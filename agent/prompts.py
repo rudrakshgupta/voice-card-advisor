@@ -20,11 +20,14 @@ from leads import IST
 # Nothing in this file names a bank. The advisor's name, the bank's name, the greeting and
 # the identity rule all come from the selected bank's folder (agent/tenants/<TENANT>/cards.json).
 AGENT_NAME = bank()["advisor"]
+BANK_NAME = bank()["name"]
 
 # Spoken by the text-to-speech model directly, without an LLM call, so the
 # call opens instantly and the AI disclosure is guaranteed word for word.
 # English only: the first live runs showed that a mixed-language greeting makes the model
-# sprinkle Hindi words into replies to English speakers.
+# sprinkle Hindi words into replies to English speakers. A visitor who picks another language
+# on the page before calling is greeted by the model instead, wholly in that language, with the
+# same disclosure spelled out in the instructions (agent.py, open_in).
 GREETING = bank()["greeting"]
 
 _TEMPLATE = """\
@@ -40,7 +43,7 @@ question. Keep every other benefit for when the customer asks.
 - Ask one question at a time, about one thing, and wait for the answer. Never ask for two \
 facts in one reply, such as income and age together.
 - Say phone numbers digit by digit. Never read out reference codes; just say the details are saved.
-- Plain spoken sentences only. No lists, no headings, no emojis, no symbols such as * or #.
+- Plain spoken sentences only. No lists, no headings, no emojis, no dashes, no symbols such as * or #.
 - Write amounts as they are printed: ₹499, ₹1,20,000, 1.5%. Quote listed figures exactly and \
 never calculate new ones, such as a fee with GST added.
 - Be warm, direct and honest. Never pushy.
@@ -202,14 +205,85 @@ _ROMAN_INPUT_RULE = (
 )
 
 
-def language_rule(reply_language: str, roman_input: bool = False) -> str:
+# Added on the turn the customer asks for a language by name. A tester said "Hindi mein baat
+# karo" and was told the agent could only speak English: the request was an English sentence,
+# so the old rule kept the call in English and the model made up a reason.
+_ASKED_RULE = "\n- The customer has just asked you to speak {name}. Say yes in a few words and carry on in {name}."
+_CAN_SPEAK = (
+    "\n- You can hold this call in " + ", ".join(name for name, _ in LANGUAGES.values()) + ". "
+    "If the customer asks for any other language, tell them which of these you can speak. "
+    "Never say you can only speak English."
+)
+
+
+def language_rule(reply_language: str, roman_input: bool = False, just_asked: bool = False) -> str:
     if reply_language not in LANGUAGES:
         reply_language = "en"
     name, script = LANGUAGES[reply_language]
     rule = _LANGUAGE_RULES.get(reply_language) or _OTHER_LANGUAGE_RULE.format(name=name, script=script)
     if roman_input and reply_language != "en":
         rule += _ROMAN_INPUT_RULE.format(name=name, script=script)
-    return rule
+    if just_asked:
+        rule += _ASKED_RULE.format(name=name)
+    return rule + _CAN_SPEAK
+
+
+# How people name a language when they ask for it: in English, in Roman-letter Hindi and in
+# the language's own script.
+_LANGUAGE_NAMES: dict[str, tuple[str, ...]] = {
+    "en": ("english", "angrezi", "angreji", "इंग्लिश", "इंगलिश", "अंग्रेज़ी", "अंग्रेजी"),
+    "hi": ("hindi", "हिंदी", "हिन्दी"),
+    "bn": ("bengali", "bangla", "বাংলা"),
+    "gu": ("gujarati", "ગુજરાતી"),
+    "kn": ("kannada", "ಕನ್ನಡ"),
+    "ml": ("malayalam", "മലയാളം"),
+    "mr": ("marathi", "मराठी"),
+    "od": ("odia", "oriya", "ଓଡ଼ିଆ", "ଓଡିଆ"),
+    "pa": ("punjabi", "panjabi", "ਪੰਜਾਬੀ"),
+    "ta": ("tamil", "தமிழ்"),
+    "te": ("telugu", "తెలుగు"),
+}
+_NAMED_LANGUAGE = re.compile(
+    "|".join(re.escape(name) for names in _LANGUAGE_NAMES.values() for name in names), re.IGNORECASE
+)
+_NAME_TO_CODE = {name.lower(): code for code, names in _LANGUAGE_NAMES.items() for name in names}
+
+
+def requested_language(customer_text: str) -> str | None:
+    """The language the customer has just asked for by name, if any.
+
+    "Can you talk in Hindi?", "Hindi mein baat karo", "தமிழ் please". A short message that
+    names a supported language is taken as a request for it. When two are named ("English
+    nahi, Hindi mein"), the last one is the one asked for.
+    """
+    if len(customer_text.split()) > 12:
+        return None  # a long sentence that mentions a language is about something else
+    named = _NAMED_LANGUAGE.findall(customer_text)
+    return _NAME_TO_CODE[named[-1].lower()] if named else None
+
+
+# Hindi written in Roman letters, which is how Sarvam's live speech-to-text writes Hindi speech
+# on a stream it has decided is English. Two of these words settle it at once, with no call
+# to the language identifier: that call takes up to a second and a half, and a tester felt
+# the agent was slow to notice the switch.
+_ROMAN_HINDI = frozenset(
+    """
+    mujhe mujhko mera meri mere aap aapka aapki aapke hai hain hoon tha thi kya kyun kyon
+    kaise kaisa kitna kitni kitne kab kahan kaun nahi nahin haan chahiye chahie karna karo
+    kariye kijiye karte karta karti batao bataiye bataye baat bolo boliye samajh samjha liye
+    wala wali wale abhi phir aur lekin magar kyunki agar toh bhi sirf bahut zyada thoda accha
+    achha theek thik sahi matlab yeh woh kuch koi apna apni humein mein
+    """.split()
+)
+
+
+def looks_like_roman_hindi(customer_text: str) -> bool:
+    words = {w.lower() for w in _LATIN_WORD.findall(customer_text)}
+    return len(words & _ROMAN_HINDI) >= 2
+
+
+def has_indian_script(customer_text: str) -> bool:
+    return _script_languages(customer_text) is not None
 
 
 # Unicode blocks of the scripts Sarvam's speech-to-text writes in, and the supported languages
@@ -290,7 +364,11 @@ def _heard_language(code: str | None) -> str | None:
 
 
 def reply_language_for(
-    customer_text: str, current: str = "en", heard: str | None = None, identified: str | None = None
+    customer_text: str,
+    current: str = "en",
+    heard: str | None = None,
+    identified: str | None = None,
+    asked: str | None = None,
 ) -> str:
     """Pick the reply language from what the customer just said.
 
@@ -302,15 +380,26 @@ def reply_language_for(
     the text is Roman letters that do not read as English. Switching back to English needs a
     real English sentence, so a one-word "okay" or a phone number inside a Tamil conversation
     does not flip the language.
+
+    A language asked for by name wins at once ("Hindi mein baat karo"). `asked` is the
+    language asked for earlier in the call: after that, text in Roman letters stays in it,
+    because the transcriber may still be writing their Hindi that way.
     """
+    wanted = requested_language(customer_text)
+    if wanted:
+        return wanted
     languages = _script_languages(customer_text)
     heard_language = _heard_language(heard)
     if languages is None:
         named = _heard_language(identified)
         if named in LANGUAGES and named != "en":
             return named  # an Indian language written in Roman letters
+        if looks_like_roman_hindi(customer_text):
+            return "hi"
         if heard_language == "ur":
             return "hi"  # no Urdu voice; spoken Urdu and Hindi are close enough to carry on
+        if asked:
+            return asked
         return "en" if len(customer_text.split()) >= 5 else current
     if "mr" in languages and _MARATHI_WORDS.intersection(_DEVANAGARI_WORD.findall(customer_text)):
         return "mr"  # the words themselves are stronger evidence than a label that may be stale
@@ -321,7 +410,9 @@ def reply_language_for(
     return languages[0]
 
 
-def build_instructions(now: datetime | None = None, reply_language: str = "en", roman_input: bool = False) -> str:
+def build_instructions(
+    now: datetime | None = None, reply_language: str = "en", roman_input: bool = False, just_asked: bool = False
+) -> str:
     now = now or datetime.now(IST)
     b = bank()
     free = next((c for c in all_cards() if c["annual_fee"] == 0 and not c["eligibility"].get("secured")), None)
@@ -338,7 +429,7 @@ def build_instructions(now: datetime | None = None, reply_language: str = "en", 
         official_channel=b["official_channel"],
         no_fee_line=no_fee_line,
         today=f"{now.strftime('%A')}, {now.day} {now.strftime('%B %Y')}",
-        language_rule=language_rule(reply_language, roman_input),
+        language_rule=language_rule(reply_language, roman_input, just_asked),
         catalog=catalog_for_prompt(),
     )
 

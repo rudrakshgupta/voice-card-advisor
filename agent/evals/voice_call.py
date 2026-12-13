@@ -86,6 +86,10 @@ CALLS = [
         Line("hi", "मुझे fuel के लिए एक credit card चाहिए। मेरी salary चालीस हज़ार है, salaried.", HI_VOICE),
         Line("hi", "इस card की annual fee कितनी है?", HI_VOICE),
     ]),
+    Call("ask_hindi", "Asks in English to be spoken to in Hindi, then speaks Hindi: answered in Hindi from that reply on.", [
+        Line("hi", "Can you talk to me in Hindi?", EN_VOICE),
+        Line("hi", "मुझे travel के लिए एक credit card चाहिए। मेरी salary दो लाख है, salaried.", HI_VOICE),
+    ]),
     Call("pause", "A real caller's words, with the pause they took mid-thought: the agent must not cut in.", [
         Line("en", "Before getting into where I spend each month, I want to talk about what cards I currently have. "
                    "I have a HDFC Paytm card. [pause 0.8] Which I have been using for almost eight years, and the "

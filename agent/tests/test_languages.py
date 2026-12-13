@@ -150,3 +150,57 @@ def test_roman_letter_input_adds_an_instruction_not_to_copy_it():
     assert "Tamil word of your reply in Tamil script" in prompts.build_instructions(reply_language="ta", roman_input=True)
     # English replies are never affected.
     assert "Do not copy that" not in prompts.build_instructions(reply_language="en", roman_input=True)
+
+
+@pytest.mark.parametrize(
+    "said, wanted",
+    [
+        ("Can you talk in Hindi?", "hi"),
+        ("Hindi mein baat karo", "hi"),
+        ("हिंदी में बात करो", "hi"),
+        ("नहीं आप हिंदी में बात कीजिए", "hi"),
+        ("Please speak Tamil", "ta"),
+        ("தமிழ் please", "ta"),
+        ("bangla te bolun", "bn"),
+        ("English nahi, Hindi mein", "hi"),  # the last one named is the one asked for
+        ("Switch back to English please", "en"),
+        ("I travel a lot for work", None),
+        ("What is the annual fee?", None),
+        # A long sentence that happens to mention a language is about something else.
+        ("My Hindi is not great but I earn two lakh a month and mostly spend on travel and hotels abroad", None),
+    ],
+)
+def test_a_language_named_in_a_short_message_is_a_request_for_it(said, wanted):
+    assert prompts.requested_language(said) == wanted
+    if wanted:
+        assert reply_language_for(said, "en") == wanted  # acted on at once, whatever the script
+
+
+def test_a_language_asked_for_holds_until_the_customer_changes_it():
+    # After "Hindi please", the transcriber may still write their Hindi in Roman letters, and
+    # short English answers should not undo the request.
+    assert reply_language_for("I want a card for my trips abroad", "hi", asked="hi") == "hi"
+    assert reply_language_for("okay", "hi", asked="hi") == "hi"
+    assert reply_language_for("Yes that is right, go ahead with that one", "hi", asked="hi") == "hi"
+    # Asking for another language, or speaking one, moves on.
+    assert reply_language_for("English please", "hi", asked="hi") == "en"
+    assert reply_language_for("எனக்கு card வேண்டும்", "hi", asked="hi") == "ta"
+    # Without a request, the old rule stands: a real English sentence switches back.
+    assert reply_language_for("Yes that is right, go ahead with that one", "hi") == "en"
+
+
+def test_roman_letter_hindi_is_recognised_without_asking_anyone():
+    assert prompts.looks_like_roman_hindi("Mujhe fuel ke liye ek credit card chahiye.")
+    assert prompts.looks_like_roman_hindi("Nahi aap Hindi mein baat kijiye")
+    assert reply_language_for("Mujhe travel ke liye card chahiye", "en") == "hi"
+    for english in ("I travel a lot for work", "What is the annual fee?", "Call me back tomorrow evening", "okay"):
+        assert not prompts.looks_like_roman_hindi(english)
+    assert not prompts.looks_like_roman_hindi("Enakku travel-ku oru credit card vendum.")  # Tamil: left to the identifier
+
+
+def test_the_prompt_lists_the_languages_and_never_claims_english_only():
+    english = prompts.build_instructions(reply_language="en")
+    assert "You can hold this call in English, Hindi, Bengali" in english
+    assert "Never say you can only speak English" in english
+    asked = prompts.build_instructions(reply_language="ta", just_asked=True)
+    assert "has just asked you to speak Tamil" in asked

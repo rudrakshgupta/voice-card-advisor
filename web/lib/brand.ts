@@ -10,25 +10,62 @@
 type Brand = {
   bank: string;
   advisor: string;
-  /** Text next to the mark in the header. Never a real bank's logo or name styled as one. */
+  /** The advisor product's own name, next to the mark. Never a real bank's logo or name styled as one. */
   wordmark: string;
+  /** One line under the wordmark, saying what the product is. */
+  wordmarkNote: string;
   pill: string;
   /** A notice shown above everything, on every screen. Used when a real bank is named. */
   banner: string | null;
   title: string;
   description: string;
   noindex: boolean;
-  product: string;
-  headline: string;
-  intro: string;
-  languages: string;
+  /** Three or four things a caller can ask about, under "Ask <advisor> about". */
+  asks: string[];
   cardsHeading: string;
   /** Printed on the suggested-card visual. */
   cardLabel: string;
   disclaimer: string;
   cards: { name: string; line: string; fee: string }[];
   youCanAsk: string[];
+  /** A short made-up exchange shown on the landing page, so a visitor sees what a call is like. */
+  preview: { who: 'you' | 'advisor'; text: string }[];
 };
+
+/** What a caller can do, with things to say. One group per kind of conversation the agent handles. */
+export const THINGS_TO_SAY: { title: string; note: string; lines: string[] }[] = [
+  {
+    title: 'Find a card',
+    note: 'Start from what you need or what you already have.',
+    lines: ['I want to upgrade my card', 'मुझे fuel के लिए card चाहिए', 'எனக்கு travel card வேண்டும்'],
+  },
+  {
+    title: 'Understand it',
+    note: 'Fees, rewards and who can get it, in plain words.',
+    lines: ['What does it cost?', 'Am I eligible?', 'What do I get with it?'],
+  },
+  {
+    title: 'Raise a doubt',
+    note: 'Push back. You will get a straight answer.',
+    lines: ['The annual fee is too high', 'Will applying hurt my CIBIL score?', 'I already have two cards'],
+  },
+  {
+    title: 'Take it forward',
+    note: 'Apply now, or have a person call you.',
+    lines: ['Start my application', 'Call me back tomorrow evening', 'What documents do I need?'],
+  },
+];
+
+/** The product's own name: a sarathi is the charioteer who guides and counsels the rider. */
+const WORDMARK = 'Sarathi';
+const WORDMARK_NOTE = 'AI card advisor';
+
+const ASKS = [
+  'The one card that fits what you actually spend on',
+  'What it costs: joining fee, annual fee, and the spend that waives it',
+  'Whether you qualify, and what you need to apply',
+  'Starting an application, or booking a call back',
+];
 
 const YOU_CAN_ASK = [
   'I travel a lot for work',
@@ -46,18 +83,15 @@ const BRANDS: Record<string, Brand> = {
   sample_bank: {
     bank: 'Sample Bank',
     advisor: 'Meera',
-    wordmark: 'Sample Bank',
+    wordmark: WORDMARK,
+    wordmarkNote: WORDMARK_NOTE,
     pill: 'Demo · fictional bank',
     banner: null,
-    title: 'Sample Bank Credit Cards · talk to Meera',
+    title: 'Sarathi · Sample Bank credit cards · talk to Meera',
     description:
       'Find the right credit card in two minutes with Meera, our AI card advisor. Demo with a fictional bank.',
     noindex: false,
-    product: 'Credit Cards',
-    headline: 'Find the right credit card in two minutes.',
-    intro:
-      'Talk to Meera, our AI card advisor. Tell her what you need, or ask about any card. She will suggest one, explain its fees, rewards and eligibility, and answer your questions.',
-    languages: 'She speaks English, हिंदी and nine more Indian languages, including தமிழ், తెలుగు, বাংলা and मराठी.',
+    asks: ASKS,
     cardsHeading: 'Our cards',
     cardLabel: 'Sample Bank',
     disclaimer:
@@ -86,6 +120,15 @@ const BRANDS: Record<string, Brand> = {
       },
     ],
     youCanAsk: YOU_CAN_ASK,
+    preview: [
+      { who: 'you', text: 'I have had my card for eight years. I want to upgrade it.' },
+      {
+        who: 'advisor',
+        text: 'A step up would be Sample Voyage: 5 miles per ₹100 on flights and hotels. It costs ₹2,999 plus GST to join and ₹2,999 plus GST a year. What do you earn a month?',
+      },
+      { who: 'you', text: 'हिंदी में बात कीजिए।' },
+      { who: 'advisor', text: 'जी, बिल्कुल। आपकी monthly income कितनी है?' },
+    ],
   },
 
   // A concept for a real bank. Everything about it says so: no logo, no bank colours, a
@@ -93,19 +136,16 @@ const BRANDS: Record<string, Brand> = {
   hdfc_concept: {
     bank: 'HDFC Bank',
     advisor: 'Meera',
-    wordmark: 'AI Card Advisor',
+    wordmark: WORDMARK,
+    wordmarkNote: WORDMARK_NOTE,
     pill: 'Concept demo · not affiliated with HDFC Bank',
     banner:
-      'Independent concept demo for HDFC Bank credit cards. It is not run by, affiliated with or endorsed by HDFC Bank. Card details are sample data from the bank’s public pages as of 13 December 2026 and may be out of date. No real application is created.',
-    title: 'AI card advisor · concept demo for HDFC Bank credit cards',
+      'Independent concept demo. Not run by, affiliated with or endorsed by HDFC Bank. Card details are sample data from the bank’s public pages (13 December 2026) and may be out of date. No real application is created.',
+    title: 'Sarathi · AI card advisor · concept demo for HDFC Bank credit cards',
     description:
       'An independent concept demo of a voice AI credit card advisor. Not affiliated with HDFC Bank. Sample data.',
     noindex: true,
-    product: 'HDFC Bank credit cards · concept demo',
-    headline: 'Find the right credit card in two minutes.',
-    intro:
-      'Talk to Meera, an AI card advisor. Tell her what you need, or ask about any card. She will suggest one, explain its fees, rewards and eligibility, and answer your questions.',
-    languages: 'She speaks English, हिंदी and nine more Indian languages, including தமிழ், తెలుగు, বাংলা and मराठी.',
+    asks: ASKS,
     cardsHeading: 'Cards covered in this demo',
     cardLabel: 'Concept demo · sample data',
     disclaimer:
@@ -143,6 +183,15 @@ const BRANDS: Record<string, Brand> = {
       },
     ],
     youCanAsk: YOU_CAN_ASK,
+    preview: [
+      { who: 'you', text: 'I have had my card for eight years. I want to upgrade it.' },
+      {
+        who: 'advisor',
+        text: 'A step up would be the Regalia Gold Credit Card: lounge access in India and abroad. It costs ₹2,500 plus GST to join and ₹2,500 plus GST a year. What do you earn a month?',
+      },
+      { who: 'you', text: 'हिंदी में बात कीजिए।' },
+      { who: 'advisor', text: 'जी, बिल्कुल। आपकी monthly income कितनी है?' },
+    ],
   },
 };
 

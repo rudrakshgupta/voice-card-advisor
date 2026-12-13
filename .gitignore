@@ -27,3 +27,9 @@ next-env.d.ts
 
 # LiveKit Cloud deployment config, written by "lk agent create". It names your own project.
 agent/livekit.toml
+
+# Other work kept in this folder, not part of the app: a copy of the project, its zip and
+# case-study decks. Never commit them; the decks are private and the zip is too large.
+/Sarvam AI/
+/Sarvam AI.zip
+/Claude outputs/
