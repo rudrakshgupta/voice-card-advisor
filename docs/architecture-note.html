@@ -6,33 +6,29 @@
 <style>
   @page { size: A4; margin: 9mm 12mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #0c1a2b; font-size: 9pt; line-height: 1.34; }
+  body { margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #0c1a2b; font-size: 9.5pt; line-height: 1.38; }
   h1 { font-size: 17pt; margin: 0; letter-spacing: -0.01em; }
   .sub { color: #5a6a7d; margin-top: 2pt; }
   .links { margin: 7pt 0 8pt; display: flex; gap: 14pt; flex-wrap: wrap; font-size: 9pt; }
   .links b { color: #01365f; }
   a { color: #0c1a2b; text-decoration: none; }
   img.diagram { width: 100%; display: block; border: 1px solid #dbe3ec; border-radius: 6pt; }
-  h2 { font-size: 10.5pt; margin: 8pt 0 3pt; color: #01365f; }
-  .cols { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14pt; }
+  h2 { font-size: 11pt; margin: 12pt 0 4pt; color: #01365f; }
   table { width: 100%; border-collapse: collapse; }
   td, th { text-align: left; vertical-align: top; padding: 3pt 5pt 3pt 0; border-bottom: 1px solid #dbe3ec; }
   th { font-size: 8.5pt; color: #5a6a7d; font-weight: 600; }
   td:first-child { font-weight: 600; }
-  table.models td:nth-child(1) { width: 25%; }
-  table.models td:nth-child(2) { width: 30%; }
-  table.wide td:first-child { width: 27%; }
+  table.models td:nth-child(1) { width: 22%; }
+  table.models td:nth-child(2) { width: 26%; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
   td.model { color: #01365f; font-weight: 600; }
   ul { margin: 0; padding-left: 12pt; }
   li { margin: 0 0 3pt; }
-  .code { font-family: Consolas, monospace; font-size: 8.5pt; }
-  .foot { margin-top: 9pt; padding-top: 6pt; border-top: 1px solid #dbe3ec; color: #5a6a7d; font-size: 8.3pt; }
 </style>
 </head>
 <body>
   <h1>Sarathi: a voice agent that sells credit cards</h1>
-  <div class="sub">Architecture note · Rudraksh Gupta · December 2026 · a concept demo for HDFC Bank credit cards, not affiliated with the bank</div>
+  <div class="sub">Architecture note · Rudraksh Gupta · December 2026 · concept demo, not affiliated with HDFC Bank</div>
   <div class="links">
     <span><b>Live app</b> <a href="https://ai-card-advisor-demo.vercel.app">ai-card-advisor-demo.vercel.app</a></span>
     <span><b>Behind the scenes</b> <a href="https://ai-card-advisor-demo.vercel.app/console">…/console</a></span>
@@ -41,21 +37,18 @@
 
   <img class="diagram" src="architecture.svg" alt="Architecture diagram">
 
-  <div class="cols">
-    <div>
-      <h2>Which model does what</h2>
-      <table class="models">
-        <tr><th>Job</th><th>Model</th><th>Why</th></tr>
-        <tr><td>Hear</td><td class="model">Saaras v4, realtime</td><td>Indian and code-mixed speech; ends the turn itself</td></tr>
-        <tr><td>Think and act</td><td class="model">Sarvam 105B conversations</td><td>Tuned for voice; first word in about 0.2 s; calls the tools</td></tr>
-        <tr><td>Speak</td><td class="model">Bulbul v4 Flash</td><td>A female voice per language; Bulbul v3 for Tamil, Punjabi, Malayalam, Odia</td></tr>
-        <tr><td>Name a language</td><td class="model">Sarvam text-lid</td><td>Only for Roman-letter speech that is not English</td></tr>
-        <tr><td>CRM note</td><td class="model">Sarvam 105B</td><td>After the call, off the live path</td></tr>
-        <tr><td>Card, fees, eligibility, FAQ</td><td class="model">No model: code</td><td>Must be explainable and repeatable</td></tr>
-      </table>
+  <h2>Which model does what</h2>
+  <table class="models">
+    <tr><th>Job</th><th>Model</th><th>Why</th></tr>
+    <tr><td>Hear</td><td class="model">Saaras v4, realtime</td><td>Indian and code-mixed speech; ends the turn itself</td></tr>
+    <tr><td>Think and act</td><td class="model">Sarvam 105B conversations</td><td>Tuned for voice; first word in about 0.2 s; calls the tools</td></tr>
+    <tr><td>Speak</td><td class="model">Bulbul v4 Flash</td><td>A female voice per language; Bulbul v3 for Tamil, Punjabi, Malayalam, Odia</td></tr>
+    <tr><td>Name a language</td><td class="model">Sarvam text-lid</td><td>Only for Roman-letter speech that is not English</td></tr>
+    <tr><td>CRM note</td><td class="model">Sarvam 105B</td><td>After the call, off the live path</td></tr>
+    <tr><td>Card, fees, eligibility, FAQ</td><td class="model">No model: code</td><td>Must be explainable and repeatable</td></tr>
+  </table>
 
-    </div>
-
+  <div class="pair">
     <div>
       <h2>Model versus harness</h2>
       <ul>
@@ -64,44 +57,14 @@
         <li>Tools hand the model short ready-made sentences, so a reply stays near 40 words.</li>
         <li>The bank is a setting: its cards, FAQ and wording live in one folder.</li>
       </ul>
-
+    </div>
+    <div>
       <h2>Guardrails</h2>
       <ul>
         <li>First sentence says Sarathi is an AI and this is a concept demo, in the caller's language.</li>
         <li>Never asks for PAN, Aadhaar, OTP or card numbers.</li>
         <li>Consent before any lead; do-not-call honoured.</li>
         <li>Eight-minute cap per call and a daily call budget.</li>
-      </ul>
-
-    </div>
-  </div>
-
-
-  <h2>The five scenarios</h2>
-  <table class="wide">
-    <tr><td>Pitch on needs and profile</td><td><span class="code">recommend_card</span> works from any one fact: spending, a want such as an upgrade, a card held, or income</td></tr>
-    <tr><td>Features, fees, rewards, eligibility</td><td><span class="code">explain_card</span> and <span class="code">check_eligibility</span>; eligibility is indicative, never a promise</td></tr>
-    <tr><td>Objections</td><td>A short playbook: acknowledge, one fact, a light question, two tries at most</td></tr>
-    <tr><td>Application or callback</td><td>Number read back, explicit consent, then <span class="code">save_lead</span> or <span class="code">schedule_callback</span></td></tr>
-    <tr><td>FAQ knowledge base</td><td>23 sample entries on the bank's cards, searched by <span class="code">search_faq</span></td></tr>
-  </table>
-
-  <div class="pair">
-    <div>
-      <h2>How it was tested</h2>
-      <ul>
-        <li>149 offline tests of the rules, tools and turn-taking.</li>
-        <li>31 scripted conversations with the real model: 28 to 29 pass per run; misses are mostly replies a little over the length limit.</li>
-        <li>Spoken test calls by a synthetic caller in all 11 languages.</li>
-        <li>Calls by people; their feedback reshaped the flow and the pacing.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>What a production version would add</h2>
-      <ul>
-        <li>Phone calls over SIP, alongside the web page.</li>
-        <li>The bank's CRM and credit systems behind the same tools.</li>
-        <li>A warm transfer to a person, a consent audit trail, and monitoring of latency and errors per stage.</li>
       </ul>
     </div>
   </div>
