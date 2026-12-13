@@ -1,4 +1,4 @@
-# Sample Bank AI card advisor
+# AI card advisor: a voice agent that sells credit cards
 
 A real-time voice agent that sells credit cards. Open the web app, press **Talk to Meera**, and speak
 in English, Hindi or a mix of both. She finds out what you need, pitches one card, answers
@@ -7,12 +7,13 @@ books a callback.
 
 The speech and language models are all Sarvam's.
 
-The bank is a setting, not code. Two are included:
+The live app is a concept demo for HDFC Bank's credit cards. The bank is a setting, not code, and
+two bank folders are included:
 
 | Bank folder | What it is |
 |---|---|
-| `sample_bank` (default) | A made-up bank, Sample Bank, with five sample cards. Safe to show anyone. |
-| `hdfc_concept` | An independent concept demo for HDFC Bank's credit cards. **Not affiliated with, endorsed by or operated by HDFC Bank.** Card details are sample data taken from public pages on hdfc.bank.in on 13 December 2026 and may be out of date. The page carries a standing notice and no bank logo or colours, the agent says it is a concept demo in its first sentence and whenever asked, no real application is created, and search engines are asked not to index it. |
+| `hdfc_concept` (what the live app runs) | An independent concept demo for HDFC Bank's credit cards. **Not affiliated with, endorsed by or operated by HDFC Bank.** Card details are sample data taken from public pages on hdfc.bank.in on 13 December 2026 and may be out of date. The page carries a standing notice and no bank logo or colours, the agent says it is a concept demo in its first sentence and whenever asked, no real application is created, and search engines are asked not to index it. |
+| `sample_bank` (the default when nothing is set) | A made-up bank with five made-up cards. The offline tests run against it, so they do not break when a real bank changes a fee, and it is safe to show anyone. |
 
 The app has two faces on purpose:
 
@@ -171,7 +172,7 @@ cd agent
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env.local                             # fill in SARVAM_API_KEY and the LiveKit values
-python -m pytest                                       # 40 offline tests, no keys needed
+python -m pytest                                       # 45 offline tests, no keys needed
 python evals/run_scenarios.py                          # scripted customers against the real LLM
 python agent.py dev                                    # worker: waits for browser calls
 
@@ -185,7 +186,7 @@ npm run dev                                            # http://localhost:3000
 `python agent.py console` talks to the agent in the terminal, with no browser.
 
 **Choosing the bank.** Set `TENANT` in `agent/.env.local` and `NEXT_PUBLIC_TENANT` in `web/.env.local`
-to the same folder name: `sample_bank` (default) or `hdfc_concept`. Restart both after changing it. To add
+to the same folder name: `hdfc_concept` or `sample_bank` (the default). Restart both after changing it. To add
 a bank, copy a folder under `agent/tenants/`, edit its `cards.json` and `faq.json`, and add a matching
 entry in `web/lib/brand.ts`; no other code changes.
 
@@ -197,7 +198,8 @@ entry in `web/lib/brand.ts`; no other code changes.
    that file. Then, from `agent/` with the project's `LIVEKIT_URL`, `LIVEKIT_API_KEY` and
    `LIVEKIT_API_SECRET` in the environment:
    `lk agent create --legacy-auth --region ap-south --secrets-file <file> --yes .`
-   Mumbai keeps the worker close to Indian callers. Later changes ship with `lk agent deploy`.
+   Mumbai keeps the worker close to Indian callers. The command writes `agent/livekit.toml`, which
+   names your own LiveKit project and is not committed. Later changes ship with `lk agent deploy`.
 2. **Web app, on Vercel.** Deploy the `web` folder and add the variables from `web/.env.example`,
    with `NEXT_PUBLIC_TENANT` matching the agent's `TENANT`.
 3. **Shared store (optional but recommended).** Create a free Upstash Redis database and put its REST

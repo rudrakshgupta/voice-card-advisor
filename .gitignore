@@ -24,3 +24,6 @@ next-env.d.ts
 # local tooling
 .claude/
 .DS_Store
+
+# LiveKit Cloud deployment config, written by "lk agent create". It names your own project.
+agent/livekit.toml
