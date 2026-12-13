@@ -35,7 +35,7 @@ export function Orb({
   return (
     <div
       className={`mx-auto flex items-center justify-center rounded-full transition-colors ${
-        size === 'sm' ? 'gap-1 shadow-[0_8px_20px_-10px_rgba(27,26,23,0.5)] ring-1 ring-line' : 'gap-1.5'
+        size === 'sm' ? 'gap-1 shadow-[0_8px_20px_-10px_rgba(12,26,43,0.5)] ring-1 ring-line' : 'gap-1.5'
       } ${box} ${speaking ? 'bg-accent' : listening ? 'bg-accent-soft' : 'bg-paper'}`}
       aria-hidden
     >

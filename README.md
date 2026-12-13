@@ -1,6 +1,6 @@
 # Sarathi: a voice agent that sells credit cards
 
-A real-time voice agent that sells credit cards. Open the web app, press **Talk to Meera**, and speak
+A real-time voice agent that sells credit cards. Open the web app, press **Talk to Sarathi**, and speak
 in English, Hindi or one of nine other Indian languages. There is no fixed script: start with what you
 need, a card you already hold, a question or a doubt. She pitches one card, explains fees, rewards and
 eligibility, handles objections, and either starts an application or books a callback.
@@ -12,7 +12,7 @@ two bank folders are included:
 
 | Bank folder | What it is |
 |---|---|
-| `hdfc_concept` (what the live app runs) | An independent concept demo for HDFC Bank's credit cards. **Not affiliated with, endorsed by or operated by HDFC Bank.** Card details are sample data taken from public pages on hdfc.bank.in on 13 December 2026 and may be out of date. The page carries a standing notice and no bank logo or colours, the agent says it is a concept demo in its first sentence and whenever asked, no real application is created, and search engines are asked not to index it. The advisor product has its own name and mark, Sarathi, and the cards are drawn stand-ins, not the bank's artwork. |
+| `hdfc_concept` (what the live app runs) | An independent concept demo for HDFC Bank's credit cards. **Not affiliated with, endorsed by or operated by HDFC Bank.** Card details are sample data taken from public pages on hdfc.bank.in on 13 December 2026 and may be out of date. The page carries a standing notice, the agent says it is a concept demo in its first sentence and whenever asked, no real application is created, and search engines are asked not to index it. It is styled in the bank's navy and red and the header carries the bank's mark, so the concept reads as what it proposes; that is the author's choice, not a licence from the bank. The advisor is called Sarathi, and the cards are drawn stand-ins, not the bank's artwork. |
 | `sample_bank` (the default when nothing is set) | A made-up bank with five made-up cards. The offline tests run against it, so they do not break when a real bank changes a fee, and it is safe to show anyone. |
 
 The app has two faces on purpose:
@@ -60,7 +60,7 @@ The LLM only reads text and writes text, or a request to call a tool. Everything
 an agent is around it:
 
 - **Harness: LiveKit Agents.** Streams audio in and out, chains the three models, handles interruptions
-  (the customer can talk over Meera), executes the tool calls the LLM asks for, and keeps the history.
+  (the customer can talk over Sarathi), executes the tool calls the LLM asks for, and keeps the history.
 - **Tools** (`agent/sales_agent.py`). Eight functions. The LLM decides *when* to call one and with what
   arguments; the tool decides *what is true*, and hands back short ready-made sentences so the reply
   stays brief.
@@ -91,7 +91,7 @@ After each call, the console shows a CRM-style summary: outcome, interest level,
 
 ### Languages
 
-Meera answers in English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil
+Sarathi answers in English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil
 and Telugu. A language is on the list only if all three stages were checked for it against Sarvam's
 live APIs.
 
@@ -109,7 +109,7 @@ live APIs.
   reply is given in that language and the stream is pinned to it for the rest of the call. Back in
   English, the stream returns to auto-detect.
 - **Which voice speaks** is a table, one entry per language (`agent/voices.py`). Each was checked three
-  ways: the API accepts the voice for that language, its pitch measures in the female range so Meera
+  ways: the API accepts the voice for that language, its pitch measures in the female range so the advisor
   stays one persona, and Saaras transcribes the speech back correctly.
 - **Chosen before the call, and changed during it.** The language picked on the landing page is
   what the call opens in: the page sends the code as a participant attribute, `web/app/api/token/route.ts`
@@ -120,8 +120,8 @@ live APIs.
   call a language button does the same thing over an RPC, someone who cannot follow what is being
   spoken cannot ask for another language out loud, so the names are written in their own scripts.
 - **On the landing page, before any call.** The headline retypes itself through all eleven
-  translations, and one line, "Meera can talk in 11 languages today", can be heard in whichever a visitor
-  picks, in that language's own Meera voice. The eleven clips are generated once by
+  translations, and one line, "Sarathi can talk in 11 languages today", can be heard in whichever a visitor
+  picks, in that language's own voice. The eleven clips are generated once by
   `python make_language_clips.py` from `web/lib/languages.json` and served as files from
   `web/public/voices/`, so the page makes no API call and plays with no wait. The sentences and the
   clips live in one file: edit a `say` line, re-run the script for that language, and read it back with
@@ -136,7 +136,7 @@ live APIs.
 A customer who is not sure where they spend can press **Share a statement** during the call. The page
 explains what will happen before anything is sent; the customer then picks a file or the synthetic
 sample. The agent reduces it to monthly totals by category and picks the card in code from the top
-category. The page shows the full breakdown; Meera says only three things: the biggest category, the
+category. The page shows the full breakdown; Sarathi says only three things: the biggest category, the
 card with one reason, and the fee for this customer. Because the yearly spend is now known, the fee
 line says honestly whether this customer would clear the card's fee-waiver threshold.
 
@@ -158,7 +158,7 @@ line says honestly whether this customer would clear the card's fee-waiver thres
 - **No sensitive data.** The agent is told to stop a customer who starts reading out a PAN, Aadhaar, card number or OTP. No tool has a field for them.
 - **Do not call.** One request registers an opt-out and ends the pitch.
 - **No approval promises.** Eligibility results always carry "indicative, subject to verification".
-- **AI disclosure.** The opening line is fixed text, not generated, and says Meera is an AI assistant.
+- **AI disclosure.** The opening line is fixed text, not generated, and says Sarathi is an AI assistant.
 - **No posing as a bank.** In the concept demo the same fixed opening says it is not an HDFC Bank
   service, and a scripted check asks "are you really from the bank?" on every run.
 - **Fees stated exactly.** The fee line the tool returns names the joining fee and the yearly fee
@@ -200,14 +200,13 @@ rather than by changing model. The last five came from spoken tests, one of them
 
 There are three layers of checks:
 
-- **139 offline tests** for the rules, tools, language choice, turn-taking and statement parsing.
+- **149 offline tests** for the rules, tools, language choice, turn-taking and statement parsing.
 - **31 scripted scenarios in text** against the real LLM (`agent/evals/run_scenarios.py`): the five
   required scenarios, one per language, Roman-letter Hindi and Tamil, asking for Hindi or Tamil by
   name, and calls that start from an existing card, a question, a named card, a stated want, a
-  request to apply, an objection and a vague opener. On the last full run, when there were 29, the
-  HDFC concept folder passed 29 of 29 and the sample bank 28 of 29. The miss was Roman-letter Hindi
-  answered in English, because the language identifier did not reply in time; Hindi no longer depends
-  on it. The two language-request scenarios were added after that run and pass.
+  request to apply, an objection and a vague opener. The two latest full runs on the HDFC concept
+  folder passed 29 and 28 of 31. Almost every miss was a reply over the length limit, some by one or
+  two characters; the other, a request to apply, passed twice when re-run.
 - **15 scripted spoken calls** (`agent/evals/voice_call.py`). A synthetic caller joins a real call and
   speaks synthesized sentences into it as a microphone would. All eleven languages passed a spoken
   call, as did a mid-call switch from English to Hindi. On the final build the call that asks for
@@ -234,7 +233,7 @@ cd agent
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env.local                             # fill in SARVAM_API_KEY and the LiveKit values
-python -m pytest                                       # 139 offline tests, no keys needed
+python -m pytest                                       # 149 offline tests, no keys needed
 python evals/run_scenarios.py                          # scripted customers, in text, against the real LLM
 python evals/voice_call.py english tamil               # spoken calls by a synthetic caller; needs the agent running
 python evals/check_language_clips.py                   # reads back the landing page's spoken clips

@@ -1,86 +1,86 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" width="720" height="290" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 10 5 0 10z" fill="#1b1a17"/>
+      <path d="M0 0 10 5 0 10z" fill="#0c1a2b"/>
     </marker>
     <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 10 5 0 10z" fill="#6b675f"/>
+      <path d="M0 0 10 5 0 10z" fill="#5a6a7d"/>
     </marker>
   </defs>
   <rect width="720" height="290" fill="#ffffff"/>
 
   <!-- the harness -->
-  <text x="124" y="20" font-size="11.5" font-weight="600" fill="#1b1a17">Agent: LiveKit Agents (open source) on LiveKit Cloud, Mumbai</text>
-  <text x="124" y="35" font-size="10.5" fill="#6b675f">The harness: turn-taking, interruptions, reply language and voice, when a recommendation is due</text>
-  <rect x="122" y="44" width="476" height="236" rx="12" fill="none" stroke="#9a958b" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="124" y="20" font-size="11.5" font-weight="600" fill="#0c1a2b">Agent: LiveKit Agents (open source) on LiveKit Cloud, Mumbai</text>
+  <text x="124" y="35" font-size="10.5" fill="#5a6a7d">The harness: turn-taking, interruptions, reply language and voice, when a recommendation is due</text>
+  <rect x="122" y="44" width="476" height="236" rx="12" fill="none" stroke="#8a99ab" stroke-width="1.2" stroke-dasharray="5 4"/>
 
   <!-- customer -->
-  <rect x="8" y="62" width="100" height="70" rx="10" fill="#1b1a17"/>
+  <rect x="8" y="62" width="100" height="70" rx="10" fill="#0c1a2b"/>
   <text x="58" y="91" font-size="12.5" font-weight="600" fill="#fff" text-anchor="middle">Customer</text>
-  <text x="58" y="108" font-size="10.5" fill="#d8d4cc" text-anchor="middle">speaks, in any of</text>
-  <text x="58" y="121" font-size="10.5" fill="#d8d4cc" text-anchor="middle">11 languages</text>
+  <text x="58" y="108" font-size="10.5" fill="#c9d4e0" text-anchor="middle">speaks, in any of</text>
+  <text x="58" y="121" font-size="10.5" fill="#c9d4e0" text-anchor="middle">11 languages</text>
 
-  <rect x="612" y="62" width="100" height="70" rx="10" fill="#1b1a17"/>
+  <rect x="612" y="62" width="100" height="70" rx="10" fill="#0c1a2b"/>
   <text x="662" y="91" font-size="12.5" font-weight="600" fill="#fff" text-anchor="middle">Customer</text>
-  <text x="662" y="108" font-size="10.5" fill="#d8d4cc" text-anchor="middle">hears Meera, in</text>
-  <text x="662" y="121" font-size="10.5" fill="#d8d4cc" text-anchor="middle">the same language</text>
+  <text x="662" y="108" font-size="10.5" fill="#c9d4e0" text-anchor="middle">hears Sarathi, in</text>
+  <text x="662" y="121" font-size="10.5" fill="#c9d4e0" text-anchor="middle">the same language</text>
 
   <!-- the three models on the live path -->
-  <rect x="136" y="62" width="122" height="70" rx="10" fill="#e4f1ee" stroke="#0b6e63" stroke-width="1.4"/>
-  <text x="197" y="85" font-size="12.5" font-weight="700" fill="#095a51" text-anchor="middle">Saaras v4</text>
-  <text x="197" y="101" font-size="10.5" fill="#1b1a17" text-anchor="middle">speech to text</text>
-  <text x="197" y="115" font-size="10" fill="#6b675f" text-anchor="middle">hears code-mixed speech,</text>
-  <text x="197" y="127" font-size="10" fill="#6b675f" text-anchor="middle">detects the end of a turn</text>
+  <rect x="136" y="62" width="122" height="70" rx="10" fill="#e5eef7" stroke="#014c8d" stroke-width="1.4"/>
+  <text x="197" y="85" font-size="12.5" font-weight="700" fill="#01365f" text-anchor="middle">Saaras v4</text>
+  <text x="197" y="101" font-size="10.5" fill="#0c1a2b" text-anchor="middle">speech to text</text>
+  <text x="197" y="115" font-size="10" fill="#5a6a7d" text-anchor="middle">hears code-mixed speech,</text>
+  <text x="197" y="127" font-size="10" fill="#5a6a7d" text-anchor="middle">detects the end of a turn</text>
 
-  <rect x="282" y="62" width="156" height="70" rx="10" fill="#e4f1ee" stroke="#0b6e63" stroke-width="1.4"/>
-  <text x="360" y="85" font-size="12.5" font-weight="700" fill="#095a51" text-anchor="middle">Sarvam 105B</text>
-  <text x="360" y="101" font-size="10.5" fill="#1b1a17" text-anchor="middle">conversations model</text>
-  <text x="360" y="115" font-size="10" fill="#6b675f" text-anchor="middle">decides what to say</text>
-  <text x="360" y="127" font-size="10" fill="#6b675f" text-anchor="middle">and which tool to call</text>
+  <rect x="282" y="62" width="156" height="70" rx="10" fill="#e5eef7" stroke="#014c8d" stroke-width="1.4"/>
+  <text x="360" y="85" font-size="12.5" font-weight="700" fill="#01365f" text-anchor="middle">Sarvam 105B</text>
+  <text x="360" y="101" font-size="10.5" fill="#0c1a2b" text-anchor="middle">conversations model</text>
+  <text x="360" y="115" font-size="10" fill="#5a6a7d" text-anchor="middle">decides what to say</text>
+  <text x="360" y="127" font-size="10" fill="#5a6a7d" text-anchor="middle">and which tool to call</text>
 
-  <rect x="462" y="62" width="124" height="70" rx="10" fill="#e4f1ee" stroke="#0b6e63" stroke-width="1.4"/>
-  <text x="524" y="85" font-size="12.5" font-weight="700" fill="#095a51" text-anchor="middle">Bulbul v4 Flash</text>
-  <text x="524" y="101" font-size="10.5" fill="#1b1a17" text-anchor="middle">text to speech</text>
-  <text x="524" y="115" font-size="10" fill="#6b675f" text-anchor="middle">one voice per language;</text>
-  <text x="524" y="127" font-size="10" fill="#6b675f" text-anchor="middle">Bulbul v3 for four</text>
+  <rect x="462" y="62" width="124" height="70" rx="10" fill="#e5eef7" stroke="#014c8d" stroke-width="1.4"/>
+  <text x="524" y="85" font-size="12.5" font-weight="700" fill="#01365f" text-anchor="middle">Bulbul v4 Flash</text>
+  <text x="524" y="101" font-size="10.5" fill="#0c1a2b" text-anchor="middle">text to speech</text>
+  <text x="524" y="115" font-size="10" fill="#5a6a7d" text-anchor="middle">one voice per language;</text>
+  <text x="524" y="127" font-size="10" fill="#5a6a7d" text-anchor="middle">Bulbul v3 for four</text>
 
   <!-- live path arrows -->
-  <line x1="108" y1="97" x2="134" y2="97" stroke="#1b1a17" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <line x1="258" y1="97" x2="280" y2="97" stroke="#1b1a17" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <line x1="438" y1="97" x2="460" y2="97" stroke="#1b1a17" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <line x1="586" y1="97" x2="610" y2="97" stroke="#1b1a17" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="121" y="57" font-size="9.5" fill="#6b675f" text-anchor="middle">audio</text>
-  <text x="599" y="57" font-size="9.5" fill="#6b675f" text-anchor="middle">audio</text>
+  <line x1="108" y1="97" x2="134" y2="97" stroke="#0c1a2b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="258" y1="97" x2="280" y2="97" stroke="#0c1a2b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="438" y1="97" x2="460" y2="97" stroke="#0c1a2b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="586" y1="97" x2="610" y2="97" stroke="#0c1a2b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="121" y="57" font-size="9.5" fill="#5a6a7d" text-anchor="middle">audio</text>
+  <text x="599" y="57" font-size="9.5" fill="#5a6a7d" text-anchor="middle">audio</text>
 
   <!-- code, not models -->
   <rect x="268" y="176" width="184" height="94" rx="10" fill="#fdf3e3" stroke="#d97706" stroke-width="1.4"/>
   <text x="360" y="196" font-size="12" font-weight="700" fill="#92400e" text-anchor="middle">Tools: plain code, no model</text>
-  <text x="360" y="213" font-size="10" fill="#1b1a17" text-anchor="middle">card rules · eligibility · card facts</text>
-  <text x="360" y="228" font-size="10" fill="#1b1a17" text-anchor="middle">FAQ search (BM25) · statement reader</text>
-  <text x="360" y="243" font-size="10" fill="#1b1a17" text-anchor="middle">leads · callbacks · do-not-call</text>
-  <text x="360" y="260" font-size="9.5" fill="#6b675f" text-anchor="middle">stand-ins for the bank's systems</text>
-  <line x1="352" y1="134" x2="352" y2="174" stroke="#1b1a17" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <line x1="368" y1="174" x2="368" y2="134" stroke="#1b1a17" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="376" y="158" font-size="9.5" fill="#6b675f">tool calls</text>
+  <text x="360" y="213" font-size="10" fill="#0c1a2b" text-anchor="middle">card rules · eligibility · card facts</text>
+  <text x="360" y="228" font-size="10" fill="#0c1a2b" text-anchor="middle">FAQ search (BM25) · statement reader</text>
+  <text x="360" y="243" font-size="10" fill="#0c1a2b" text-anchor="middle">leads · callbacks · do-not-call</text>
+  <text x="360" y="260" font-size="9.5" fill="#5a6a7d" text-anchor="middle">stand-ins for the bank's systems</text>
+  <line x1="352" y1="134" x2="352" y2="174" stroke="#0c1a2b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="368" y1="174" x2="368" y2="134" stroke="#0c1a2b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="376" y="158" font-size="9.5" fill="#5a6a7d">tool calls</text>
 
-  <rect x="136" y="186" width="122" height="64" rx="10" fill="#f5f3ee" stroke="#9a958b" stroke-width="1.2"/>
-  <text x="197" y="206" font-size="11.5" font-weight="700" fill="#1b1a17" text-anchor="middle">Sarvam text-lid</text>
-  <text x="197" y="224" font-size="10" fill="#6b675f" text-anchor="middle">names the language of</text>
-  <text x="197" y="238" font-size="10" fill="#6b675f" text-anchor="middle">Roman-letter speech</text>
-  <line x1="197" y1="134" x2="197" y2="184" stroke="#6b675f" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrow-grey)"/>
+  <rect x="136" y="186" width="122" height="64" rx="10" fill="#f1f5f9" stroke="#8a99ab" stroke-width="1.2"/>
+  <text x="197" y="206" font-size="11.5" font-weight="700" fill="#0c1a2b" text-anchor="middle">Sarvam text-lid</text>
+  <text x="197" y="224" font-size="10" fill="#5a6a7d" text-anchor="middle">names the language of</text>
+  <text x="197" y="238" font-size="10" fill="#5a6a7d" text-anchor="middle">Roman-letter speech</text>
+  <line x1="197" y1="134" x2="197" y2="184" stroke="#5a6a7d" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrow-grey)"/>
 
-  <rect x="462" y="186" width="124" height="64" rx="10" fill="#f5f3ee" stroke="#9a958b" stroke-width="1.2"/>
-  <text x="524" y="206" font-size="11.5" font-weight="700" fill="#1b1a17" text-anchor="middle">After the call</text>
-  <text x="524" y="224" font-size="10" fill="#6b675f" text-anchor="middle">Sarvam 105B writes</text>
-  <text x="524" y="238" font-size="10" fill="#6b675f" text-anchor="middle">the CRM note</text>
-  <path d="M438 120 Q 470 150 500 184" fill="none" stroke="#6b675f" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrow-grey)"/>
+  <rect x="462" y="186" width="124" height="64" rx="10" fill="#f1f5f9" stroke="#8a99ab" stroke-width="1.2"/>
+  <text x="524" y="206" font-size="11.5" font-weight="700" fill="#0c1a2b" text-anchor="middle">After the call</text>
+  <text x="524" y="224" font-size="10" fill="#5a6a7d" text-anchor="middle">Sarvam 105B writes</text>
+  <text x="524" y="238" font-size="10" fill="#5a6a7d" text-anchor="middle">the CRM note</text>
+  <path d="M438 120 Q 470 150 500 184" fill="none" stroke="#5a6a7d" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrow-grey)"/>
 
   <!-- the page -->
-  <rect x="8" y="176" width="100" height="94" rx="10" fill="#f5f3ee" stroke="#9a958b" stroke-width="1.2"/>
-  <text x="58" y="196" font-size="11.5" font-weight="700" fill="#1b1a17" text-anchor="middle">Web page</text>
-  <text x="58" y="211" font-size="10" fill="#6b675f" text-anchor="middle">Next.js on Vercel</text>
-  <text x="58" y="228" font-size="10" fill="#6b675f" text-anchor="middle">call token, language</text>
-  <text x="58" y="241" font-size="10" fill="#6b675f" text-anchor="middle">picker, transcript,</text>
-  <text x="58" y="254" font-size="10" fill="#6b675f" text-anchor="middle">suggested card</text>
-  <line x1="58" y1="134" x2="58" y2="174" stroke="#6b675f" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <rect x="8" y="176" width="100" height="94" rx="10" fill="#f1f5f9" stroke="#8a99ab" stroke-width="1.2"/>
+  <text x="58" y="196" font-size="11.5" font-weight="700" fill="#0c1a2b" text-anchor="middle">Web page</text>
+  <text x="58" y="211" font-size="10" fill="#5a6a7d" text-anchor="middle">Next.js on Vercel</text>
+  <text x="58" y="228" font-size="10" fill="#5a6a7d" text-anchor="middle">call token, language</text>
+  <text x="58" y="241" font-size="10" fill="#5a6a7d" text-anchor="middle">picker, transcript,</text>
+  <text x="58" y="254" font-size="10" fill="#5a6a7d" text-anchor="middle">suggested card</text>
+  <line x1="58" y1="134" x2="58" y2="174" stroke="#5a6a7d" stroke-width="1.2" stroke-dasharray="3 3"/>
 </svg>

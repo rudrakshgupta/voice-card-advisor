@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { BRAND } from '@/lib/brand';
 import { type CallInfo, type Summary, median } from '@/lib/events';
 
 /* ------------------------------------------------------------------ helpers */
@@ -116,7 +117,7 @@ export function Pipeline({ call, stage }: { call: CallInfo; stage: Stage }) {
             <div className="text-xs text-muted">{s.job}</div>
           </li>
         ))}
-        <li className="flex items-center rounded-lg bg-paper px-3 py-2 text-sm text-muted">You hear Meera</li>
+        <li className="flex items-center rounded-lg bg-paper px-3 py-2 text-sm text-muted">You hear {BRAND.advisor}</li>
       </ol>
       <p className="mt-2 text-xs text-muted">
         Tools the LLM can call: card recommendation rules, card facts, eligibility rules, FAQ search, lead store, callback
@@ -160,7 +161,7 @@ function Profile({ call }: { call: CallInfo }) {
   }
 
   return (
-    <Panel title="What Meera has learned">
+    <Panel title={`What ${BRAND.advisor} has learned`}>
       {rows.length === 0 ? (
         <Empty>Fills in as the customer answers.</Empty>
       ) : (

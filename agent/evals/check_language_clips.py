@@ -1,7 +1,7 @@
 """Play each landing-page clip back through Sarvam's transcriber and print what it heard.
 
-The landing page says "Meera can talk in 11 languages" in whichever of the eleven
-a visitor picks, and speaks it with that language's own Meera voice. The clips are
+The landing page says "Sarathi can talk in 11 languages" in whichever of the eleven
+a visitor picks, and speaks it with that language's own voice. The clips are
 made by `python make_language_clips.py`; this checks they say what was written,
 the same round-trip the voices in agent/voices.py were chosen by.
 

@@ -6,28 +6,28 @@
 <style>
   @page { size: A4; margin: 9mm 12mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1b1a17; font-size: 9pt; line-height: 1.34; }
+  body { margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #0c1a2b; font-size: 9pt; line-height: 1.34; }
   h1 { font-size: 17pt; margin: 0; letter-spacing: -0.01em; }
-  .sub { color: #6b675f; margin-top: 2pt; }
+  .sub { color: #5a6a7d; margin-top: 2pt; }
   .links { margin: 7pt 0 8pt; display: flex; gap: 14pt; flex-wrap: wrap; font-size: 9pt; }
-  .links b { color: #095a51; }
-  a { color: #1b1a17; text-decoration: none; }
-  img.diagram { width: 100%; display: block; border: 1px solid #e3dfd6; border-radius: 6pt; }
-  h2 { font-size: 10.5pt; margin: 8pt 0 3pt; color: #095a51; }
+  .links b { color: #01365f; }
+  a { color: #0c1a2b; text-decoration: none; }
+  img.diagram { width: 100%; display: block; border: 1px solid #dbe3ec; border-radius: 6pt; }
+  h2 { font-size: 10.5pt; margin: 8pt 0 3pt; color: #01365f; }
   .cols { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14pt; }
   table { width: 100%; border-collapse: collapse; }
-  td, th { text-align: left; vertical-align: top; padding: 3pt 5pt 3pt 0; border-bottom: 1px solid #e3dfd6; }
-  th { font-size: 8.5pt; color: #6b675f; font-weight: 600; }
+  td, th { text-align: left; vertical-align: top; padding: 3pt 5pt 3pt 0; border-bottom: 1px solid #dbe3ec; }
+  th { font-size: 8.5pt; color: #5a6a7d; font-weight: 600; }
   td:first-child { font-weight: 600; }
   table.models td:nth-child(1) { width: 25%; }
   table.models td:nth-child(2) { width: 30%; }
   table.wide td:first-child { width: 27%; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
-  td.model { color: #095a51; font-weight: 600; }
+  td.model { color: #01365f; font-weight: 600; }
   ul { margin: 0; padding-left: 12pt; }
   li { margin: 0 0 3pt; }
   .code { font-family: Consolas, monospace; font-size: 8.5pt; }
-  .foot { margin-top: 9pt; padding-top: 6pt; border-top: 1px solid #e3dfd6; color: #6b675f; font-size: 8.3pt; }
+  .foot { margin-top: 9pt; padding-top: 6pt; border-top: 1px solid #dbe3ec; color: #5a6a7d; font-size: 8.3pt; }
 </style>
 </head>
 <body>
@@ -67,7 +67,7 @@
 
       <h2>Guardrails</h2>
       <ul>
-        <li>First sentence says Meera is an AI and this is a concept demo, in the caller's language.</li>
+        <li>First sentence says Sarathi is an AI and this is a concept demo, in the caller's language.</li>
         <li>Never asks for PAN, Aadhaar, OTP or card numbers.</li>
         <li>Consent before any lead; do-not-call honoured.</li>
         <li>Eight-minute cap per call and a daily call budget.</li>
@@ -91,7 +91,7 @@
       <h2>How it was tested</h2>
       <ul>
         <li>149 offline tests of the rules, tools and turn-taking.</li>
-        <li>31 scripted conversations with the real model: 29 pass; the 2 misses ran slightly long.</li>
+        <li>31 scripted conversations with the real model: 28 to 29 pass per run; misses are mostly replies a little over the length limit.</li>
         <li>Spoken test calls by a synthetic caller in all 11 languages.</li>
         <li>Calls by people; their feedback reshaped the flow and the pacing.</li>
       </ul>

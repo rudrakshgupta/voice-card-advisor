@@ -3,7 +3,7 @@
 Every entry was checked against Sarvam's live API on 13 December 2026:
 
 - the voice exists for that model and answers in the language;
-- its pitch measures in the female range (165 Hz and above), so Meera stays one persona;
+- its pitch measures in the female range (165 Hz and above), so the advisor stays one persona;
 - Sarvam's own speech-to-text, on language auto-detect, names the right language and
   transcribes the sentence back correctly.
 

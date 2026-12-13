@@ -1,6 +1,6 @@
 """Speak the landing page's language line once in each language, into web/public/voices/.
 
-The page says "Meera can talk in 11 languages" and lets a visitor press a speaker
+The page says "Sarathi can talk in 11 languages" and lets a visitor press a speaker
 to hear it. Rather than call Sarvam on every page view, the eleven clips are made
 once, here, with the same voice table the live agent uses (agent/voices.py), so
 the voice a visitor hears on the page is the voice that answers the call.
@@ -38,7 +38,7 @@ PACE = float(os.getenv("TTS_PACE", "1.0"))
 
 
 def speak(text: str, code: str, api_key: str) -> bytes:
-    """One line of text in one language, as mp3 bytes, in that language's Meera voice."""
+    """One line of text in one language, as mp3 bytes, in that language's own voice."""
     model, speaker, language = voice_for(code)
     payload: dict[str, object] = {
         "text": text,

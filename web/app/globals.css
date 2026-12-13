@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
 /*
- * The demo's own palette. On the HDFC concept it is deliberately not the bank's:
- * no navy and red, no logo, so the page cannot be taken for the bank's own.
- * The amber highlight is used sparingly: the caret, the bullet dots and the icons.
+ * The navy and red are sampled from HDFC Bank's mark, which the header carries. The demo
+ * is not the bank's: the standing notice at the top of every page, the pill beside the
+ * mark and the agent's own first sentence all say so. Navy carries the page; the red is
+ * used sparingly, on the mark, the caret, the bullet dots and the icons.
  */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  --color-paper: #f5f3ee;
-  --color-ink: #1b1a17;
-  --color-muted: #6b675f;
-  --color-line: #e3dfd6;
-  --color-accent: #0b6e63;
-  --color-accent-strong: #095a51;
-  --color-accent-soft: #e4f1ee;
-  --color-highlight: #d97706;
+  --color-paper: #f1f5f9;
+  --color-ink: #0c1a2b;
+  --color-muted: #5a6a7d;
+  --color-line: #dbe3ec;
+  --color-accent: #014c8d;
+  --color-accent-strong: #01365f;
+  --color-accent-soft: #e5eef7;
+  --color-highlight: #ea1d25;
   --color-good: #1f7a4d;
   --color-good-soft: #e8f4ec;
   --color-bad: #b3241f;

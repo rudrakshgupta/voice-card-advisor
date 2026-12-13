@@ -43,18 +43,22 @@ export default function Home() {
   );
 }
 
-/** The demo's own mark, a sound wave. Deliberately not any bank's logo. */
+/**
+ * HDFC Bank's mark, redrawn as SVG so it stays crisp at this size. It is the bank's
+ * trademark, used on a demo the bank does not run: the notice above it, the pill beside
+ * it and the agent's first sentence all say so, and the page asks search engines not to
+ * index it. The `sample_bank` tenant shows no real mark.
+ */
 function Mark() {
   return (
-    <svg viewBox="0 0 32 32" className="size-9 shrink-0" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="var(--color-accent)" />
-      <path
-        d="M5 18c3.5 0 3.5-5 7-5s3.5 5 7 5 3.5-5 7-5"
-        fill="none"
-        stroke="white"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
+    <svg viewBox="0 0 20 20" className="size-9 shrink-0" role="img" aria-label="HDFC Bank">
+      <g fill="var(--color-highlight)">
+        <path d="M0 0h9v3H3v6H0z" />
+        <path d="M11 0h9v9h-3V3h-6z" />
+        <path d="M0 11h3v6h6v3H0z" />
+        <path d="M20 11v9h-9z" />
+      </g>
+      <rect x="7" y="7" width="6" height="6" fill="var(--color-accent)" />
     </svg>
   );
 }

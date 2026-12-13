@@ -83,7 +83,7 @@ function Landing({
             <button
               onClick={onStart}
               disabled={!onStart}
-              className="inline-flex items-center gap-2.5 rounded-full bg-accent px-7 py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_rgba(11,110,99,0.9)] hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex items-center gap-2.5 rounded-full bg-accent px-7 py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_rgba(0,76,143,0.85)] hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <MicIcon />
               <span>
@@ -144,8 +144,8 @@ function Landing({
       </section>
 
       <section className="mt-16 grid gap-4 rounded-3xl bg-ink px-6 py-7 sm:grid-cols-3">
-        {PROMISES.map((promise) => (
-          <Promise key={promise.title} {...promise} />
+        {ASSURANCES.map((item) => (
+          <Assurance key={item.title} {...item} />
         ))}
       </section>
     </div>
@@ -154,27 +154,27 @@ function Landing({
 
 
 /** What the page claims, and what is actually behind each claim. */
-const PROMISES: { title: string; behind: string; icon: 'card' | 'scales' | 'shield' }[] = [
+const ASSURANCES: { title: string; behind: string; icon: 'card' | 'language' | 'shield' }[] = [
   {
-    title: 'One clear suggestion',
-    behind: 'Chosen by rules from what you say, not a list of every card.',
+    title: 'One card that fits',
+    behind: `Chosen by the bank's rules from what you tell ${BRAND.advisor}. The fee is stated up front, and approval is never promised.`,
     icon: 'card',
   },
   {
-    title: 'Straight answers',
-    behind: 'The fee is stated every time. Approval is never promised, and you can ask for a person.',
-    icon: 'scales',
+    title: 'Speaks your language',
+    behind: 'English, Hindi and nine more Indian languages. Start anywhere, and switch by voice or with one tap.',
+    icon: 'language',
   },
   {
-    title: 'Safe by design',
-    behind: `${BRAND.advisor} never asks for your OTP, PIN, card number, PAN or Aadhaar.`,
+    title: 'Safe, and your call',
+    behind: 'Never asks for your OTP, PIN, card number, PAN or Aadhaar. Apply now, or have a person call you back.',
     icon: 'shield',
   },
 ];
 
-const PROMISE_ICON = {
+const ASSURANCE_ICON = {
   card: 'M3 7.5h18M3 6.2A2.2 2.2 0 0 1 5.2 4h13.6A2.2 2.2 0 0 1 21 6.2v11.6A2.2 2.2 0 0 1 18.8 20H5.2A2.2 2.2 0 0 1 3 17.8z',
-  scales: 'M12 4v16M6 8h12M4 8l-2 6h4zM20 8l-2 6h4zM8 20h8',
+  language: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3.5 9h17M3.5 15h17M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18',
   shield: 'M12 3.5 5 6.2v5.4c0 4 2.9 7.4 7 8.9 4.1-1.5 7-4.9 7-8.9V6.2z',
 };
 
@@ -184,7 +184,7 @@ const PROMISE_ICON = {
  * on focus so a keyboard or a touch screen can reach it too. The 0fr-to-1fr grid
  * row is what lets a hidden element animate to its own height.
  */
-function Promise({ title, behind, icon }: (typeof PROMISES)[number]) {
+function Assurance({ title, behind, icon }: (typeof ASSURANCES)[number]) {
   return (
     <button
       type="button"
@@ -201,7 +201,7 @@ function Promise({ title, behind, icon }: (typeof PROMISES)[number]) {
           strokeLinejoin="round"
           aria-hidden
         >
-          <path d={PROMISE_ICON[icon]} />
+          <path d={ASSURANCE_ICON[icon]} />
         </svg>
         <span className="font-semibold">{title}</span>
         <svg
@@ -550,7 +550,7 @@ function LanguageButton({ voice }: { voice: VoiceCall }) {
           />
           <ul
             role="menu"
-            className="absolute right-0 z-20 mt-2 max-h-[min(24rem,60vh)] w-60 overflow-y-auto rounded-xl border border-ink/10 bg-white/85 p-1 shadow-[0_18px_50px_-12px_rgba(27,26,23,0.35)] backdrop-blur-xl"
+            className="absolute right-0 z-20 mt-2 max-h-[min(24rem,60vh)] w-60 overflow-y-auto rounded-xl border border-ink/10 bg-white/85 p-1 shadow-[0_18px_50px_-12px_rgba(12,26,43,0.35)] backdrop-blur-xl"
           >
             {LANGUAGE_LINES.map((line) => {
               const chosen = line.code === now.code;

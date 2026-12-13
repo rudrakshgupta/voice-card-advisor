@@ -1,10 +1,10 @@
 {
   "bank": {
     "name": "Sample Bank",
-    "advisor": "Meera",
+    "advisor": "Sarathi",
     "role": "a credit card advisor at Sample Bank",
     "disclaimer": "Sample Bank is a fictional bank created for this demo. All products, fees and terms are sample data.",
-    "greeting": "Hi, I'm Meera, an AI assistant from Sample Bank. I can help you find the right credit card, and you can speak to me in English, Hindi, or another Indian language such as Tamil or Bengali. What can I help you with today: a new card, an upgrade, or a question about our cards?",
+    "greeting": "Hi, I'm Sarathi, an AI assistant from Sample Bank. I can help you find the right credit card, and you can speak to me in English, Hindi, or another Indian language such as Tamil or Bengali. What can I help you with today: a new card, an upgrade, or a question about our cards?",
     "identity_rule": "Sample Bank is a fictional bank made up for this demo. If the customer asks whether you are really from a bank, whether this is an official service, or whether the bank is real, say plainly that this is a demonstration with a made-up bank and that no real application is created.",
     "official_channel": "the official Sample Bank app",
     "lead_next_step": "An SMS with a secure link is sent to this number. The customer completes a short form and video KYC there. A decision usually comes within 2 working days of KYC."

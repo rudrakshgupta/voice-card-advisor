@@ -1,11 +1,11 @@
 /**
- * The eleven languages Meera answers in, with the two landing-page sentences
+ * The eleven languages Sarathi answers in, with the two landing-page sentences
  * written in each. One list, used three ways:
  *
  *  - the headline retypes itself through `headline`;
  *  - the language strip reads `native`, `pick` and `say`;
  *  - agent/make_language_clips.py reads this file's JSON and speaks every
- *    `say` line with that language's own Meera voice, into web/public/voices/.
+ *    `say` line with that language's own voice, into web/public/voices/.
  *
  * Order and codes mirror agent/voices.py, so a language added there is added
  * here with the same code. Odia is "od" to the voice model and "or" to HTML,

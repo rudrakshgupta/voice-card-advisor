@@ -41,7 +41,7 @@ import kb
 import language_id
 import statement
 from leads import LeadStore
-from prompts import BANK_NAME, GREETING, LANGUAGES
+from prompts import AGENT_NAME as ADVISOR, BANK_NAME, GREETING, LANGUAGES
 from sales_agent import CallState, CardSalesAgent
 from summary import build_summary
 from ui import UiChannel, redact
@@ -61,7 +61,7 @@ STT_LANGUAGE = os.getenv("STT_LANGUAGE", "auto")  # auto-detect across Indian la
 STT_MODE = os.getenv("STT_MODE", "codemix")  # keeps English words in Latin script inside Indian-language speech
 # The voices, one per reply language, are in voices.py. The call opens in the default one.
 TTS_PACE = float(os.getenv("TTS_PACE", "1.0"))
-# Silence after the caller's last word before Meera may answer. At 0.25 s she cut in on people
+# Silence after the caller's last word before the agent may answer. At 0.25 s she cut in on people
 # who paused to think; a first spoken test by a person said so plainly.
 ENDPOINT_SECONDS = float(os.getenv("ENDPOINT_SECONDS", "1.0"))
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "sarvam").lower()
@@ -175,7 +175,7 @@ def open_in(language: str) -> str:
     return (
         f"Greet the customer in {name}, in its own script; product words may stay in English. "
         "Say all five of these, in this order, and nothing else: "
-        "1. you are Meera, an AI assistant; "
+        f"1. you are {ADVISOR}, an AI assistant; "
         f"2. this is an independent concept demo for {BANK_NAME} credit cards; "
         f"3. it is not a {BANK_NAME} service; "
         "4. the card details are sample data; "

@@ -82,14 +82,14 @@ const BRANDS: Record<string, Brand> = {
   // A made-up bank. Safe to show anyone.
   sample_bank: {
     bank: 'Sample Bank',
-    advisor: 'Meera',
+    advisor: 'Sarathi',
     wordmark: WORDMARK,
     wordmarkNote: WORDMARK_NOTE,
     pill: 'Demo · fictional bank',
     banner: null,
-    title: 'Sarathi · Sample Bank credit cards · talk to Meera',
+    title: 'Sarathi · AI card advisor · Sample Bank credit cards',
     description:
-      'Find the right credit card in two minutes with Meera, our AI card advisor. Demo with a fictional bank.',
+      'Find the right credit card by talking to Sarathi, our AI card advisor. Demo with a fictional bank.',
     noindex: false,
     asks: ASKS,
     cardsHeading: 'Our cards',
@@ -131,11 +131,11 @@ const BRANDS: Record<string, Brand> = {
     ],
   },
 
-  // A concept for a real bank. Everything about it says so: no logo, no bank colours, a
+  // A concept for a real bank, in its colours and with its mark. Everything else says so: a
   // standing notice, a spoken disclosure, and search engines are asked not to index it.
   hdfc_concept: {
     bank: 'HDFC Bank',
-    advisor: 'Meera',
+    advisor: 'Sarathi',
     wordmark: WORDMARK,
     wordmarkNote: WORDMARK_NOTE,
     pill: 'Concept demo · not affiliated with HDFC Bank',
