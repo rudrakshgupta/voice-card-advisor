@@ -20,6 +20,8 @@ const LANGUAGES: Record<string, string> = {
   'kn-IN': 'Kannada',
   'ml-IN': 'Malayalam',
   'pa-IN': 'Punjabi',
+  'od-IN': 'Odia',
+  'or-IN': 'Odia',
 };
 
 const FEE_LABELS: Record<string, string> = {
@@ -74,7 +76,8 @@ export function Pipeline({ call, stage }: { call: CallInfo; stage: Stage }) {
     },
     {
       key: 'tts',
-      name: cfg?.tts ?? 'bulbul:v4-flash',
+      // The voice model can change mid-call: some languages are spoken by Bulbul v3.
+      name: call.replyLanguage?.tts ?? cfg?.tts ?? 'bulbul:v4-flash',
       job: 'Text to speech',
       time: secs(last?.tts_ttfb),
     },
@@ -116,12 +119,13 @@ export function Pipeline({ call, stage }: { call: CallInfo; stage: Stage }) {
         <li className="flex items-center rounded-lg bg-paper px-3 py-2 text-sm text-muted">You hear Meera</li>
       </ol>
       <p className="mt-2 text-xs text-muted">
-        Tools the LLM can call: card recommendation rules, eligibility rules, FAQ search, lead store, callback
+        Tools the LLM can call: card recommendation rules, card facts, eligibility rules, FAQ search, lead store, callback
         booking, do-not-call list.
         {cfg && (
           <>
             {' '}
-            Voice: {cfg.voice}. Lead store: {cfg.lead_store}.
+            Voice: {call.replyLanguage?.voice ?? cfg.voice}. Lead store: {cfg.lead_store}.
+            {cfg.languages && <> Replies in {cfg.languages.length} languages: {cfg.languages.join(', ')}.</>}
           </>
         )}
       </p>
@@ -143,9 +147,17 @@ function Profile({ call }: { call: CallInfo }) {
     rows.push(['Travels abroad', p.travels_internationally ? 'yes' : 'no']);
   if (p.has_credit_history !== undefined)
     rows.push(['Credit history', p.has_credit_history ? 'yes' : 'none yet']);
+  if (p.existing_card) rows.push(['Holds', String(p.existing_card)]);
+  if (p.current_credit_limit) rows.push(['Current limit', inr(Number(p.current_credit_limit))]);
+  if (p.looking_for) rows.push(['Wants', words(String(p.looking_for))]);
   if (p.age) rows.push(['Age', String(p.age)]);
   if (p.credit_score) rows.push(['Credit score', String(p.credit_score)]);
   if (call.language) rows.push(['Speaking', LANGUAGES[call.language] ?? call.language]);
+  if (call.replyLanguage) {
+    rows.push(['Replying in', call.replyLanguage.name]);
+    const listening = call.replyLanguage.listening;
+    if (listening) rows.push(['Listening for', listening === 'auto' ? 'any language' : (LANGUAGES[listening] ?? listening)]);
+  }
 
   return (
     <Panel title="What Meera has learned">

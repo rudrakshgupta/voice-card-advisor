@@ -36,6 +36,8 @@ const YOU_CAN_ASK = [
   'Am I eligible?',
   'Will applying hurt my CIBIL score?',
   'मुझे fuel के लिए card चाहिए',
+  'எனக்கு travel card வேண்டும்',
+  'আমার একটা cashback card চাই',
   'Call me back tomorrow evening',
 ];
 
@@ -54,8 +56,8 @@ const BRANDS: Record<string, Brand> = {
     product: 'Credit Cards',
     headline: 'Find the right credit card in two minutes.',
     intro:
-      'Talk to Meera, our AI card advisor. Tell her what you spend on and she will suggest one card, explain its fees and rewards, and answer your questions.',
-    languages: 'She speaks English और हिंदी.',
+      'Talk to Meera, our AI card advisor. Tell her what you need, or ask about any card. She will suggest one, explain its fees, rewards and eligibility, and answer your questions.',
+    languages: 'She speaks English, हिंदी and nine more Indian languages, including தமிழ், తెలుగు, বাংলা and मराठी.',
     cardsHeading: 'Our cards',
     cardLabel: 'Sample Bank',
     disclaimer:
@@ -102,8 +104,8 @@ const BRANDS: Record<string, Brand> = {
     product: 'HDFC Bank credit cards · concept demo',
     headline: 'Find the right credit card in two minutes.',
     intro:
-      'Talk to Meera, an AI card advisor. Tell her what you spend on and she will suggest one card, explain its fees and rewards, and answer your questions.',
-    languages: 'She speaks English और हिंदी.',
+      'Talk to Meera, an AI card advisor. Tell her what you need, or ask about any card. She will suggest one, explain its fees, rewards and eligibility, and answer your questions.',
+    languages: 'She speaks English, हिंदी and nine more Indian languages, including தமிழ், తెలుగు, বাংলা and मराठी.',
     cardsHeading: 'Cards covered in this demo',
     cardLabel: 'Concept demo · sample data',
     disclaimer:

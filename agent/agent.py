@@ -38,12 +38,14 @@ from livekit.agents import (
 from livekit.plugins import sarvam
 
 import kb
+import language_id
 import statement
 from leads import LeadStore
-from prompts import GREETING
+from prompts import GREETING, LANGUAGES
 from sales_agent import CallState, CardSalesAgent
 from summary import build_summary
 from ui import UiChannel, redact
+from voices import TTS_LANGUAGE, TTS_MODEL, TTS_SPEAKER, listen_code_for, spoken_languages, voice_for
 
 load_dotenv(Path(__file__).parent / ".env.local")
 load_dotenv(Path(__file__).parent / ".env")
@@ -55,12 +57,13 @@ logger.setLevel(logging.INFO)
 AGENT_NAME = os.getenv("AGENT_NAME", "card-advisor")
 
 STT_MODEL = "saaras:v4"
-TTS_MODEL = "bulbul:v4-flash"
-STT_LANGUAGE = os.getenv("STT_LANGUAGE", "auto")  # auto-detect; or hi-IN / en-IN
-STT_MODE = os.getenv("STT_MODE", "codemix")  # keeps English words in Latin script inside Hindi speech
-TTS_SPEAKER = os.getenv("TTS_SPEAKER", "simran_enhi_customer")  # an English+Hindi code-mixed persona
-TTS_LANGUAGE = os.getenv("TTS_LANGUAGE", "en-IN")
+STT_LANGUAGE = os.getenv("STT_LANGUAGE", "auto")  # auto-detect across Indian languages; or a code such as hi-IN
+STT_MODE = os.getenv("STT_MODE", "codemix")  # keeps English words in Latin script inside Indian-language speech
+# The voices, one per reply language, are in voices.py. The call opens in the default one.
 TTS_PACE = float(os.getenv("TTS_PACE", "1.0"))
+# Silence after the caller's last word before Meera may answer. At 0.25 s she cut in on people
+# who paused to think; a first spoken test by a person said so plainly.
+ENDPOINT_SECONDS = float(os.getenv("ENDPOINT_SECONDS", "1.0"))
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "sarvam").lower()
 LLM_MODEL = os.getenv("LLM_MODEL", "sarvam-105b-conversations")
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.4"))
@@ -150,7 +153,7 @@ async def entrypoint(ctx: JobContext) -> None:
         vad=None,  # Sarvam's speech-to-text runs voice detection server-side; a second one would disagree with it
         turn_handling=TurnHandlingOptions(
             turn_detection="stt",
-            endpointing={"mode": "fixed", "min_delay": 0.25, "max_delay": 2.0},
+            endpointing={"mode": "fixed", "min_delay": ENDPOINT_SECONDS, "max_delay": 3.0},
             interruption={
                 "enabled": True,
                 "mode": "vad",
@@ -295,13 +298,62 @@ async def entrypoint(ctx: JobContext) -> None:
 
     # ------------------------------------------------------------------ start
 
+    # ------------------------------------------------------------------ voice and hearing follow the reply language
+
+    tts = ctx.proc.userdata["tts"]
+    stt_engine = ctx.proc.userdata["stt"]
+    voice = {"now": (TTS_MODEL, TTS_SPEAKER, TTS_LANGUAGE)}
+    listening = {"now": STT_LANGUAGE}
+    tts.update_options(model=TTS_MODEL, speaker=TTS_SPEAKER, target_language_code=TTS_LANGUAGE)
+
+    def speak_in(language: str) -> None:
+        """Called before each reply with the language chosen for it.
+
+        Switches the voice to match. It also pins the live speech-to-text to that language:
+        left on auto-detect, the stream settles on one language and then writes every other
+        one in Roman letters. Back in English it returns to auto-detect, so that a later
+        switch can be heard.
+        """
+        changed = False
+        wanted = voice_for(language)
+        if wanted != voice["now"]:
+            model, speaker, code = wanted
+            try:
+                tts.update_options(model=model, speaker=speaker, target_language_code=code)
+                voice["now"] = wanted
+                changed = True
+            except Exception:
+                # Keep the current voice rather than drop the call: the reply is still spoken.
+                logger.exception("could not switch the voice for %s", language)
+        listen = listen_code_for(language)
+        if STT_LANGUAGE == "auto" and listen != listening["now"]:  # an operator-fixed language is left alone
+            try:
+                stt_engine.update_options(language=listen)
+                listening["now"] = listen
+                changed = True
+            except Exception:
+                logger.exception("could not set the listening language for %s", language)
+        if changed:
+            logger.info("reply language %s: voice %s on %s, listening %s", language, voice["now"][1], voice["now"][0], listening["now"])
+            ui.emit(
+                "reply_language",
+                code=language,
+                name=LANGUAGES[language][0],
+                voice=voice["now"][1],
+                tts=voice["now"][0],
+                listening=listening["now"],
+            )
+
     agent = CardSalesAgent(
         room_name=ctx.room.name,
         store=store,
         ui=ui,
         state=state,
         on_end_call=lambda: hang_up("agent_ended"),
+        on_reply_language=speak_in,
+        identify_language=language_id.identify,
     )
+    ctx.add_shutdown_callback(language_id.aclose)
     await session.start(agent=agent, room=ctx.room)
 
     async def rpc_end_call(data: rtc.RpcInvocationData) -> str:
@@ -396,6 +448,7 @@ async def entrypoint(ctx: JobContext) -> None:
         llm=LLM_MODEL,
         tts=TTS_MODEL,
         voice=TTS_SPEAKER,
+        languages=spoken_languages(),
         summary_model=SUMMARY_MODEL,
         lead_store=store.backend,
         max_call_seconds=MAX_CALL_SECONDS,

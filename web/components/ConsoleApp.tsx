@@ -11,6 +11,8 @@ const TRY_SAYING = [
   'The annual fee is too high',
   'Will applying hurt my CIBIL score?',
   'मुझे fuel के लिए card चाहिए',
+  'எனக்கு travel card வேண்டும்',
+  'আমার একটা cashback card চাই',
   'What documents do I need?',
   'Call me back tomorrow evening',
 ];

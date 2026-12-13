@@ -118,10 +118,67 @@ def test_recommend_secured_card_for_no_income_or_low_score():
     assert rec(primary_spend="travel", monthly_income=200000, employment="salaried", credit_score=610)["recommended_card"]["id"] == "sample_secure"
 
 
-def test_recommend_with_nothing_known_still_answers_and_lists_gaps():
+def test_recommend_with_nothing_known_asks_instead_of_pitching_a_default():
+    # A default card pitched to someone we know nothing about is not a recommendation.
     r = rec()
-    assert r["recommended_card"]["id"] == "sample_zero"
-    assert "monthly income" in r["still_unknown"]
+    assert r["recommended_card"] is None and "one open question" in r["ask_first"]
+    # Age or being salaried says nothing about what they need.
+    assert rec(age=30, employment="salaried")["recommended_card"] is None
+
+
+def test_one_fact_of_any_kind_is_enough_to_recommend():
+    assert rec(primary_spend="fuel")["recommended_card"]["id"] == "sample_drive"
+    assert rec(looking_for="cashback")["recommended_card"]["id"] == "sample_zero"
+    assert rec(looking_for="travel_benefits")["recommended_card"]["id"] == "sample_voyage"
+    assert rec(looking_for="first_card")["recommended_card"]["id"] == "sample_zero"
+    assert rec(looking_for="low_fee")["recommended_card"]["id"] == "sample_zero"
+    assert rec(monthly_income=45000, employment="salaried")["recommended_card"] is not None
+    # Loose wording from the model is accepted.
+    assert rec(looking_for="lounge access")["recommended_card"]["id"] == "sample_voyage"
+    assert rec(looking_for="Premium")["recommended_card"]["id"] == "sample_voyage"
+
+
+def test_a_card_they_hold_is_a_starting_point_not_a_recommendation():
+    # From a real call: the customer opened with the card they hold, and the agent kept asking
+    # where they spend. Holding a card says where they are, so the next step is to ask where to.
+    r = rec(existing_card="Paytm card", current_credit_limit=130000)
+    assert r["recommended_card"] is None
+    assert "a step up from that card, or a second card" in r["ask_first"]
+
+
+def test_an_upgrade_is_a_step_up_and_says_what_it_takes():
+    r = rec(looking_for="upgrade", existing_card="Paytm card", current_credit_limit=130000)
+    assert r["recommended_card"]["id"] == "sample_voyage"  # the premium card, with no spending category given
+    # Income is unknown and this card has an income bar: say it, and ask.
+    assert "₹1,00,000" in r["eligibility_to_confirm"]
+    assert "monthly income" in r["worth_asking_next"]
+    assert "the card they hold now" in r["how_to_pitch"]
+    # With an income that rules the premium card out, the upgrade is the next tier down, not entry level.
+    r = rec(looking_for="upgrade", existing_card="Paytm card", monthly_income=60000, employment="salaried")
+    assert r["recommended_card"]["id"] == "sample_spark" and "eligibility_to_confirm" not in r
+    assert r["ruled_out"]["name"] == "Sample Voyage"
+
+
+def test_an_upgrade_never_steps_down_from_a_card_in_the_catalogue():
+    r = rec(looking_for="upgrade", existing_card="Sample Spark")
+    assert r["recommended_card"]["id"] == "sample_voyage"
+    top = rec(looking_for="upgrade", existing_card="Sample Voyage")
+    assert top["recommended_card"] is None and "highest card here" in top["message"]
+    # A second card is never the one they already hold.
+    assert rec(primary_spend="online_shopping", existing_card="Sample Spark")["recommended_card"]["id"] != "sample_spark"
+
+
+def test_holding_a_card_counts_as_a_credit_history():
+    assert rules._has_history(Profile.from_raw(existing_card="any card")) is True
+    assert rules._has_history(Profile.from_raw(looking_for="first_card")) is False
+    assert rules._has_history(Profile.from_raw(existing_card="any card", has_credit_history=False)) is False  # what they said wins
+
+
+def test_only_one_thing_is_suggested_to_ask_next():
+    # A list of gaps turned the call into a questionnaire. Income first: it decides eligibility.
+    assert "monthly income" in rec(primary_spend="fuel")["worth_asking_next"]
+    assert "salaried or self-employed" in rec(primary_spend="fuel", monthly_income=40000)["worth_asking_next"]
+    assert "worth_asking_next" not in rec(primary_spend="fuel", monthly_income=40000, employment="salaried")
 
 
 def test_recommend_tolerates_loose_model_arguments():
@@ -269,6 +326,16 @@ def test_fee_for_a_customer_whose_yearly_spend_is_known_from_a_statement():
     for line in (above, below):
         assert line.startswith("It costs ₹1,000 plus GST to join")
     # Without a yearly spend, or for a card with no waiver or no fee, the general wording is used.
-    assert rules.fee_for_spender(card, None) == rules._fee_brief(card)
+    assert rules.fee_for_spender(card, None) == rules.fee_sentence(card)
     free = {"joining_fee": 0, "annual_fee": 0, "fee_waiver_spend": None, "fee_note": "lifetime free"}
-    assert rules.fee_for_spender(free, 443000) == "lifetime free"
+    assert rules.fee_for_spender(free, 443000) == "lifetime free."
+
+
+def test_the_spoken_fee_sentence_names_both_fees_and_only_waives_the_yearly_one():
+    card = {"joining_fee": 1000, "annual_fee": 1000, "fee_waiver_spend": 100000, "fee_note": ""}
+    assert rules.fee_sentence(card) == (
+        "It costs ₹1,000 plus GST to join and ₹1,000 plus GST a year, "
+        "and the yearly fee is waived if you spend ₹1,00,000 in a year."
+    )
+    no_waiver = dict(card, fee_waiver_spend=None)
+    assert rules.fee_sentence(no_waiver) == "It costs ₹1,000 plus GST to join and ₹1,000 plus GST a year."

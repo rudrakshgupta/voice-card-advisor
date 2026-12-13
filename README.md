@@ -1,9 +1,9 @@
 # AI card advisor: a voice agent that sells credit cards
 
 A real-time voice agent that sells credit cards. Open the web app, press **Talk to Meera**, and speak
-in English, Hindi or a mix of both. She finds out what you need, pitches one card, answers
-questions on fees, rewards and eligibility, handles objections, and either starts an application or
-books a callback.
+in English, Hindi or one of nine other Indian languages. There is no fixed script: start with what you
+need, a card you already hold, a question or a doubt. She pitches one card, explains fees, rewards and
+eligibility, handles objections, and either starts an application or books a callback.
 
 The speech and language models are all Sarvam's.
 
@@ -52,12 +52,13 @@ Three processes:
 
 | Job | Model | Why this one |
 |---|---|---|
-| Speech to text and turn detection | `saaras:v4` (realtime) | Handles Hindi-English code-mixing in one utterance (`codemix` mode keeps English words in Latin script), auto-detects the language, and its server-side voice detection tells the pipeline when the customer started and stopped. |
+| Speech to text and turn detection | `saaras:v4` (realtime) | Handles Indian-language and English code-mixing in one utterance (`codemix` mode keeps English words in Latin script), and its server-side voice detection tells the pipeline when the customer started and stopped. Its language auto-detect settles on one language per stream, so the harness pins the language once it is known (see Languages). |
 | Conversation and tool calling | `sarvam-105b-conversations` | Sarvam's variant tuned for real-time voice dialogue. It runs without a reasoning step, so the first token arrives fast. One setting (`LLM_PROVIDER`) swaps it for another model to compare, while speech stays on Sarvam. |
-| Text to speech | `bulbul:v4-flash`, voice `simran_enhi_customer` | A code-mixed English+Hindi persona, so one voice can speak both languages mid-sentence. It also normalises ₹ amounts and numbers itself. |
+| Text to speech | `bulbul:v4-flash`, and `bulbul:v3` for four languages | One female voice per reply language, switched between replies (`agent/voices.py`). The default, `simran_enhi_customer`, is a code-mixed English+Hindi persona. Bulbul v4 voices are tied to a language and it has no female Tamil or Punjabi voice and no Malayalam or Odia voice, so those four use Bulbul v3. |
+| Naming the language of Roman-letter text | Sarvam language identification (`text-lid`) | Called only when a transcript is in Roman letters and does not read as English. It names Hindi or Tamil written that way correctly; the script of the text settles every other case in code. |
 | Post-call CRM note | `sarvam-105b` | Not on the live audio path, so the larger general model is fine. It only writes the judgement fields; the outcome itself comes from recorded facts. |
 | Card recommendation, eligibility, phone validation, callback slots | No model: plain code | These must be explainable and repeatable. Same inputs, same answer. |
-| FAQ retrieval | No model: BM25 keyword ranking | About 40 entries. The LLM writes the search query in English even when the customer spoke Hindi, so a keyword ranker is enough and adds no network hop. |
+| FAQ retrieval | No model: BM25 keyword ranking | About 40 entries. The LLM writes the search query in English whatever language the customer spoke, so a keyword ranker is enough and adds no network hop. |
 
 ### Model versus agent
 
@@ -66,27 +67,54 @@ an agent is around it:
 
 - **Harness: LiveKit Agents.** Streams audio in and out, chains the three models, handles interruptions
   (the customer can talk over Meera), executes the tool calls the LLM asks for, and keeps the history.
-- **Tools** (`agent/sales_agent.py`). Seven functions. The LLM decides *when* to call one and with what
-  arguments; the tool decides *what is true*.
+- **Tools** (`agent/sales_agent.py`). Eight functions. The LLM decides *when* to call one and with what
+  arguments; the tool decides *what is true*, and hands back short ready-made sentences so the reply
+  stays brief.
+- **When a recommendation is due.** Decided in code. Once a customer states a need ("upgrade",
+  "cashback", "travel") and no card has been suggested, the model is required to call the card rules
+  for that step (`states_a_need` in `agent/turns.py`). Left to itself it sometimes asked another question.
+- **Turn-taking.** The pipeline waits one second of silence before replying, and holds the reply longer
+  when the caller's words end on "and" or "uh" (`looks_unfinished`), then answers the whole sentence.
 - **Knowledge** (`agent/tenants/<bank>/`). The card catalogue is rendered into the prompt, because it is needed on
   almost every turn. The FAQ sits behind a tool.
 - **State** (`CallState`). Facts the customer gives are remembered across tools, so the eligibility
   check already knows the income mentioned earlier.
-- **Language choice.** Code, not the model, decides whether to answer in English or Hinglish, from the
-  customer's last transcript.
+- **Language choice.** Code, not the model, decides which of eleven languages to answer in, from the
+  script of the customer's last transcript, and switches the voice and the listening language to match.
 - **Guardrails**, enforced in code as well as in the prompt (next section).
 
 ## How the five scenarios are covered
 
 | Scenario | How |
 |---|---|
-| Pitch a card on needs and profile | Discovery questions, then `recommend_card` scores the five cards against spend category, income, employment and fee preference, and drops any the customer cannot hold. The LLM pitches only the card the rules return. |
-| Features, fees, rewards, eligibility | Answered from the catalogue in the prompt. `check_eligibility` gives an indicative result and never a promise. |
+| Pitch a card on needs and profile | No fixed script. `recommend_card` needs any one fact: what they spend on, what they want (an upgrade, cashback, travel benefits, fuel savings, a low fee, a first card), a card they already hold, or their income. The rules score the cards on all of it and drop any the customer cannot hold. An upgrade is a step up in tier; a premium card is pitched with its income bar stated. With nothing known, the tool tells the model to ask one open question instead of pitching a default. |
+| Features, fees, rewards, eligibility | `explain_card` returns one short sentence per thing asked, two at most. `check_eligibility` gives an indicative result and never a promise. |
 | Objections | A short playbook in the prompt (fee, existing card, CIBIL score, debt, hidden charges, "is this a scam", busy, not interested): acknowledge, one fact, a light question, two attempts at most. |
 | Capture interest and details | `save_lead` or `schedule_callback`. The number is read back first, and the lead is saved only with explicit consent. |
 | FAQ knowledge base | `agent/tenants/<bank>/faq.json` through `search_faq`. If nothing matches, the tool tells the model to say so and offer a callback. |
 
 After each call, the console shows a CRM-style summary: outcome, interest level, needs, objections and next step.
+
+### Languages
+
+Meera answers in English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil
+and Telugu. A language is on the list only if all three stages were checked for it against Sarvam's
+live APIs.
+
+- **Which language to answer in** is decided in code. Saaras writes each language in its own script and
+  leaves English words in Latin, so Tamil letters mean Tamil. Hindi and Marathi share a script: the
+  transcriber's label settles it, or a few common Marathi words in typed text.
+- **Speech that arrives in Roman letters.** On one continuous stream, which is what a call is, Saaras's
+  auto-detect settles on a language and then writes every other one as "English" in Roman letters
+  ("Enakku travel-ku oru credit card vendum"). In one probe this happened to a call that opened in
+  Tamil. So a Roman-letter transcript that does not read as English is sent to Sarvam's language
+  identifier, the reply is given in that language, and the stream is pinned to it for the rest of the
+  call. Back in English, the stream returns to auto-detect.
+- **Which voice speaks** is a table, one entry per language (`agent/voices.py`). Each was checked three
+  ways: the API accepts the voice for that language, its pitch measures in the female range so Meera
+  stays one persona, and Saaras transcribes the speech back correctly.
+- **What that does not show.** Whether the speech sounds natural to a native speaker. Synthesized test
+  callers are also cleaner than a person on a phone line.
 
 ### Sharing a statement (optional)
 
@@ -133,11 +161,10 @@ line says honestly whether this customer would clear the card's fee-waiver thres
 
 The console also shows per-turn latency split by stage, so a slow turn can be traced to the model that caused it.
 
-### What the first runs against the real model showed
+### What testing against the real models showed
 
-Running the scripted scenarios and live calls against `sarvam-105b-conversations` surfaced seven model
-errors. None raised an exception on Sarvam's side, and all seven were fixed in the harness rather than
-by changing model.
+Each row is something that went wrong without any error being raised. All were fixed in the harness
+rather than by changing model. The last five came from spoken tests, one of them a call by a person.
 
 | What happened | Fix |
 |---|---|
@@ -147,19 +174,36 @@ by changing model.
 | A greeting that mixed English and Hindi made it drop Hindi words into English replies. | The fixed greeting is English only. |
 | For the call summary, `sarvam-105b` wrote almost-JSON with sentence values left unquoted. | The summary request uses JSON mode, and the parser repairs unquoted values as a second line of defence. |
 | Given a loosely worded fee line, it told a customer that "both" the joining and yearly fees were waived by spending. | The fee line now reads "X to join, then Y a year; the yearly fee is waived if you spend Z", the prompt states the rule, and a test pins the wording. |
+| A customer opened with the card they already hold and asked to upgrade it. The agent kept asking where they spend: the tool required a spending category, and the prompt was a fixed funnel. | The tool takes any one fact, the rules handle an upgrade and other stated wants, the prompt has no fixed order, and the harness requires the recommendation step once a need is stated. The call is now a scripted scenario, word for word. |
+| The agent answered 0.25 s after the caller went quiet and cut in on a mid-sentence pause. | It waits one second, and holds longer when the words end on a connector such as "and". A spoken test replays the pause. Replies now begin about two seconds after the caller's last word. |
+| On a live stream, Saaras's language auto-detect settled on one language and wrote Hindi and Tamil speech in Roman letters. | Roman-letter text that does not read as English goes to Sarvam's language identifier, and the stream is pinned to that language. |
+| Given a customer whose words arrived in Roman letters, the model answered in Roman-letter Hindi. | The prompt states for that case that the reply must be in the language's own script. |
+| Bulbul v4 Flash has no female Tamil or Punjabi voice and no Malayalam or Odia voice. | Those four languages are spoken by Bulbul v3; the rest by a v4 voice for that language. |
+| Asked about a card by name, the model recited the card sheet: one answer ran to 566 characters. Ordinary pitches ran to 25 seconds and more. | `explain_card` and `recommend_card` hand back one reason and the fee as finished sentences. Pitches are now about 300 characters. |
 | When a statement was shared, the model was told to call the recommendation tool. Mid-way through its own questions it asked for the customer's income again instead and never mentioned the statement. When it did call the tool, the reply ran to about 80 words. | The card is now picked in code when a statement arrives (`after_statement` in `sales_agent.py`). The model is handed two ready sentences and one benefit to say, which brings the reply to about 50 words, and a scripted scenario covers it. |
 
-There are now eleven scripted scenarios, the eleventh being the shared statement. The last full run
-for the HDFC concept folder, after the statement change, passed eleven of eleven. The fictional bank
-folder was last run in full before that change: nine of ten, with the miss (an identity answer that
-did not say "demo") fixed and passed when re-run; since then only its statement scenario has been
-re-run, and it passed. The model is not deterministic, so results can differ slightly between runs,
-which is why the scenarios are meant to be re-run after every prompt or model change.
+There are three layers of checks:
 
-Live calls through the page (typed input, spoken replies) covered the flow end to end: pitch,
-objection, FAQ answer, number read-back, lead saved with consent, a Hinglish reply, a shared
-statement, and the summary on hang-up. In those calls the LLM's first token took about 0.2 s and
-Bulbul's first audio about 0.2 to 0.3 s. Spoken input (Saaras) has not been measured yet.
+- **123 offline tests** for the rules, tools, language choice, turn-taking and statement parsing.
+- **29 scripted scenarios in text** against the real LLM (`agent/evals/run_scenarios.py`): the five
+  required scenarios, one per language, Roman-letter Hindi and Tamil, and calls that start from an
+  existing card, a question, a named card, a stated want, a request to apply, an objection and a
+  vague opener. On the last full run the HDFC concept folder passed 29 of 29 and the sample bank
+  28 of 29. The miss was Roman-letter Hindi answered in English, because the language identifier did
+  not reply within its time limit from the test machine.
+- **14 scripted spoken calls** (`agent/evals/voice_call.py`). A synthetic caller joins a real call and
+  speaks synthesized sentences into it as a microphone would. All eleven languages passed a spoken
+  call, as did a mid-call switch from English to Hindi. On the final build the English, Hindi and
+  Tamil calls and the two pause tests were re-run and passed; the other eight language calls were
+  last run on the build before the turn-taking change.
+
+The model is not deterministic, so results differ slightly between runs, which is why all of these
+are meant to be re-run after every prompt or model change. The most common miss is a reply a few
+percent over the length limit.
+
+In the spoken calls the agent started speaking about two seconds after the caller's last word: one
+second of deliberate wait, then the models. By its own measure it took 1.1 to 1.4 s from judging the
+turn over to first audio. Languages on the Bulbul v3 voice are about half a second slower.
 
 ## Run it locally
 
@@ -172,8 +216,9 @@ cd agent
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env.local                             # fill in SARVAM_API_KEY and the LiveKit values
-python -m pytest                                       # 45 offline tests, no keys needed
-python evals/run_scenarios.py                          # scripted customers against the real LLM
+python -m pytest                                       # 123 offline tests, no keys needed
+python evals/run_scenarios.py                          # scripted customers, in text, against the real LLM
+python evals/voice_call.py english tamil               # spoken calls by a synthetic caller; needs the agent running
 python agent.py dev                                    # worker: waits for browser calls
 
 # 2. Web app (second terminal)
@@ -217,11 +262,14 @@ agent/
   tenants/<bank>/   everything bank-specific: cards.json (cards, fees, fit scores, wording) and faq.json
   kb.py             loads the selected bank's folder; BM25 search over its FAQ
   statement.py      reads a shared statement and reduces it to totals by category
+  voices.py         which Sarvam voice speaks each reply language
+  language_id.py    asks Sarvam which language a piece of Roman-letter text is in
+  turns.py          has the caller finished, and is a recommendation due
   leads.py          phone validation, callback slots, lead store (JSONL or Upstash Redis)
   summary.py        post-call CRM note
   ui.py             event channel from agent to page
   tests/            offline tests, including a real session driven by a scripted model
-  evals/            scripted customers against the real LLM
+  evals/            scripted customers against the real LLM, in text and as spoken calls
 web/
   app/page.tsx      customer page
   app/console       technical console

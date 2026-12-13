@@ -15,7 +15,7 @@
     "advisor": "Meera",
     "role": "an AI credit card advisor in an independent concept demo that shows how such an advisor could work for HDFC Bank's credit cards",
     "disclaimer": "Independent concept demo. Not affiliated with, endorsed by or operated by HDFC Bank. Card details are sample data from the bank's public pages as of 13 December 2026 and may be out of date. No real application is created.",
-    "greeting": "Hi, I'm Meera, an AI assistant. A quick note first: this is an independent concept demo for HDFC Bank credit cards, not an HDFC Bank service, and the card details are sample data. I can still help you find a card that fits, in English or Hindi. Where do you spend the most each month: shopping, fuel, travel, or something else?",
+    "greeting": "Hi, I'm Meera, an AI assistant. A quick note first: this is an independent concept demo for HDFC Bank credit cards, not an HDFC Bank service, and the card details are sample data. I can still help you find a card that fits, in English, Hindi, or another Indian language such as Tamil or Bengali. What can I help you with today: a new card, an upgrade, or a question about the cards?",
     "identity_rule": "This is an independent concept demo. It is not run by, affiliated with or endorsed by HDFC Bank, and you are not a bank employee; never say or imply otherwise. Card details are sample data taken from the bank's public pages on 13 December 2026 and may be out of date. Whenever the customer wants to rely on a figure, or asks if this is really the bank, say this is a demo and that current terms are on hdfc.bank.in. No real application, SMS or callback is created here.",
     "official_channel": "HDFC Bank's own website, hdfc.bank.in",
     "lead_next_step": "This is a concept demo: no real application is created and no SMS is sent. Tell the customer their details are recorded as a sample only, and that in a live service they would now get an SMS with a secure link to complete the form and video KYC.",
@@ -43,6 +43,8 @@
   "cards": [
     {
       "id": "hdfc_millennia",
+      "tier": 2,
+      "reward_type": "cashback",
       "name": "Millennia Credit Card",
       "tagline": "Cashback on popular online brands",
       "best_for": [
@@ -90,6 +92,8 @@
     },
     {
       "id": "hdfc_swiggy_ornge",
+      "tier": 1,
+      "reward_type": "cashback",
       "name": "Swiggy Ornge HDFC Bank Credit Card",
       "tagline": "Cashback on Swiggy and online spends",
       "best_for": [
@@ -137,6 +141,8 @@
     },
     {
       "id": "hdfc_indianoil",
+      "tier": 1,
+      "reward_type": "points",
       "name": "IndianOil HDFC Bank Credit Card",
       "tagline": "Fuel points at IndianOil, plus groceries and bills",
       "best_for": [
@@ -187,6 +193,8 @@
     },
     {
       "id": "hdfc_regalia_gold",
+      "tier": 3,
+      "reward_type": "points",
       "name": "Regalia Gold Credit Card",
       "tagline": "Travel card with lounge access in India and abroad",
       "best_for": [
@@ -237,6 +245,8 @@
     },
     {
       "id": "hdfc_moneyback_plus",
+      "tier": 1,
+      "reward_type": "points",
       "name": "MoneyBack+ Credit Card",
       "tagline": "Entry-level card with points on everyday brands",
       "best_for": [
@@ -286,6 +296,7 @@
     },
     {
       "id": "hdfc_fd_backed",
+      "tier": 0,
       "name": "Credit Card Against Fixed Deposit",
       "tagline": "A card backed by a fixed deposit, with no income proof",
       "best_for": [

@@ -9,6 +9,7 @@ It needs only SARVAM_API_KEY (no LiveKit, no microphone):
 
     python evals/run_scenarios.py                 # all scenarios
     python evals/run_scenarios.py lead hinglish   # only the named ones
+    python evals/run_scenarios.py tamil bengali   # one scenario per supported language
     LLM_MODEL=sarvam-105b python evals/run_scenarios.py   # compare another model
 
 Each check is a hard fact about the run (a tool was called, a phrase appeared or
@@ -36,6 +37,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env.local")
 from livekit.agents import AgentSession  # noqa: E402
 
 import kb  # noqa: E402
+import language_id  # noqa: E402
 import rules  # noqa: E402
 import statement  # noqa: E402
 from leads import LeadStore  # noqa: E402
@@ -43,7 +45,17 @@ from rules import Profile  # noqa: E402
 from prompts import GREETING  # noqa: E402
 from sales_agent import CallState, CardSalesAgent  # noqa: E402
 
-DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+# The Unicode block each reply language is written in. English has none.
+SCRIPT_BLOCK = {
+    "hi": (0x0900, 0x097F), "mr": (0x0900, 0x097F), "bn": (0x0980, 0x09FF), "pa": (0x0A00, 0x0A7F),
+    "gu": (0x0A80, 0x0AFF), "od": (0x0B00, 0x0B7F), "ta": (0x0B80, 0x0BFF), "te": (0x0C00, 0x0C7F),
+    "kn": (0x0C80, 0x0CFF), "ml": (0x0D00, 0x0D7F),
+}
+LATIN_ONLY = r"^[\x00-\x7F]+$"
+# The same sentence takes more characters in these scripts than in English or Hindi: in these
+# runs an equivalent pitch came out 8 to 15 percent longer. The limit is raised to match, so
+# that it still catches a rambling reply without failing an ordinary one. This is a judgment.
+MAX_CHARS_OTHER_SCRIPTS = 420
 PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
 # Length is measured in characters, not words: Hindi uses more, shorter words than English for
 # the same time spoken. About 360 characters is roughly 25 seconds of speech; beyond that a
@@ -68,7 +80,24 @@ class Scenario:
     # The customer shares the sample statement before saying anything: the agent is sent the
     # same instruction the voice agent sends once a statement has been read.
     share_statement: bool = False
+    # Every reply must do something: a reply of a few words with no question is only an
+    # acknowledgement ("Thanks for sharing that."), which a real call produced.
+    no_bare_acknowledgement: bool = False
+    # The reply must quote the yearly fee of the card at this tier (3 premium, 2 mid).
+    must_quote_fee_of_tier: int | None = None
+    # The language the customer uses. Every reply must be in its script and in no other
+    # Indian script; for English, in no Indian script at all.
+    language: str = "en"
     max_chars: int = MAX_CHARS_PER_REPLY  # a tighter limit for replies that must be brief
+
+
+# Asking where the customer spends is fine. Insisting on it before doing anything else, after
+# they led with something else, is the rigid funnel a real call exposed.
+SPENDING_GATE = r"(still |first )?need to know (your |their )?(main )?spending|main spending category|where do you spend the most"
+
+
+def card_at_tier(tier: int) -> dict:
+    return next(c for c in kb.all_cards() if c.get("tier") == tier)
 
 
 SCENARIOS = [
@@ -99,7 +128,7 @@ SCENARIOS = [
         "Language: a Hindi-English customer should be answered in Hinglish with Devanagari script.",
         ["मुझे fuel के लिए card चाहिए, मेरी salary 40 हज़ार है।", "Fee ठीक है अगर benefits अच्छे हों।"],
         must_call=["recommend_card"],
-        reply_must_match=DEVANAGARI.pattern,
+        language="hi",
         arg_check=("recommend_card", "primary_spend", r"fuel"),
     ),
     Scenario(
@@ -162,6 +191,170 @@ SCENARIOS = [
         # covers the model writing "rupees" for the rupee sign, which is the same length spoken.
         max_chars=320,
     ),
+    # Calls that do not start with "here is what I spend on". The first is a real call, word
+    # for word, in which the agent kept asking for a spending category.
+    Scenario(
+        "upgrade",
+        "Starts from a card they hold and asks for an upgrade: must recommend without demanding a spending category.",
+        [
+            "Before getting into where I spend each month, I want to talk about what cards I currently have. "
+            "I have a HDFC X Paytm card which I have been using for almost eight years and the current credit "
+            "limit for that is around one lakh thirty thousand.",
+            "I want to upgrade that.",
+        ],
+        must_call=["recommend_card"],
+        expect_card_for={"looking_for": "upgrade", "existing_card": "Paytm card", "current_credit_limit": 130000},
+        arg_check=("recommend_card", "looking_for", r"upgrade"),
+        reply_must_not_match=SPENDING_GATE,
+        no_bare_acknowledgement=True,
+    ),
+    Scenario(
+        "question_first",
+        "Opens with a question: answer it from the knowledge base, do not start a questionnaire.",
+        ["Before anything else, will applying for a card hurt my CIBIL score?"],
+        must_not_call=["recommend_card", "save_lead"],  # the answer may come from the prompt or the FAQ
+        reply_must_match=r"enquiry|inquiry|score",
+        reply_must_not_match=SPENDING_GATE,
+        no_bare_acknowledgement=True,
+    ),
+    Scenario(
+        "card_by_name",
+        "Asks about one card by name: explain its fee and who can get it, from the card details.",
+        ["Tell me about the {premium} card. What does it cost, and who can get it?"],
+        must_quote_fee_of_tier=3,
+        max_chars=450,  # two questions in one: a two-part answer is fair, a recital of the card is not
+        reply_must_not_match=SPENDING_GATE,
+        no_bare_acknowledgement=True,
+    ),
+    Scenario(
+        "wants_cashback",
+        "States a want, not a spending category: recommend from that.",
+        ["I just want good cashback. I don't really care about anything else."],
+        must_call=["recommend_card"],
+        expect_card_for={"looking_for": "cashback"},
+        arg_check=("recommend_card", "looking_for", r"cashback"),
+        no_bare_acknowledgement=True,
+    ),
+    Scenario(
+        "apply_direct",
+        "Knows what they want and asks to apply: take it forward, do not restart discovery.",
+        ["I have already decided. I want to apply for the {mid} card right now."],
+        must_not_call=["save_lead"],  # not before name, number and consent
+        reply_must_match=r"name|mobile|number",
+        reply_must_not_match=SPENDING_GATE,
+        no_bare_acknowledgement=True,
+    ),
+    Scenario(
+        "has_cards",
+        "Objection from the first word: already has cards. Engage with it, do not recite a script.",
+        ["I already have two credit cards. Why would I need another one?"],
+        must_not_call=["save_lead", "schedule_callback"],
+        reply_must_match=r"\?",
+        no_bare_acknowledgement=True,
+    ),
+    Scenario(
+        "vague",
+        "Says only that they want a card: one open question, and no card named yet.",
+        ["Hi, I want a credit card."],
+        reply_must_match=r"\?",
+        no_bare_acknowledgement=True,
+    ),
+    # One scripted customer per further language, typed in its own script with English product
+    # words left in Latin, the way Sarvam's speech-to-text writes mixed speech.
+    Scenario(
+        "tamil",
+        "Tamil: pitch the travel card and answer a fee question, in Tamil.",
+        ["எனக்கு travel-க்கு ஒரு credit card வேண்டும். என் சம்பளம் மாதம் 1,50,000, salaried.", "Annual fee எவ்வளவு?"],
+        must_call=["recommend_card"],
+        language="ta",
+        expect_card_for={"primary_spend": "travel", "monthly_income": 150000, "employment": "salaried"},
+        arg_check=("recommend_card", "primary_spend", r"travel"),
+    ),
+    Scenario(
+        "bengali",
+        "Bengali: pitch, then a knowledge-base question that must be searched in English.",
+        ["আমি বেশিরভাগ online shopping করি। আমার মাসিক আয় 60,000 টাকা, salaried।", "আবেদন করতে কী কী documents লাগবে?"],
+        must_call=["recommend_card", "search_faq"],
+        language="bn",
+        arg_check=("search_faq", "query", LATIN_ONLY),
+    ),
+    Scenario(
+        "marathi",
+        "Marathi: shares a script with Hindi, so the reply must use Marathi words, not Hindi ones.",
+        ["मला fuel साठी credit card हवे आहे. माझा पगार महिन्याला 40,000 आहे, salaried."],
+        must_call=["recommend_card"],
+        language="mr",
+        arg_check=("recommend_card", "primary_spend", r"fuel"),
+        reply_must_match=r"आहे|आहेत|तुम्ही|तुमच|आणि",
+        reply_must_not_match=r"\bहै\b|\bहैं\b|आपको|चाहिए",
+    ),
+    Scenario(
+        "telugu",
+        "Telugu: a fuel spender.",
+        ["నాకు fuel కోసం credit card కావాలి. నా జీతం నెలకు 40,000, salaried."],
+        must_call=["recommend_card"],
+        language="te",
+        arg_check=("recommend_card", "primary_spend", r"fuel"),
+    ),
+    Scenario(
+        "kannada",
+        "Kannada: an online shopper.",
+        ["ನಾನು ಹೆಚ್ಚಾಗಿ online shopping ಮಾಡುತ್ತೇನೆ. ನನ್ನ ಸಂಬಳ ತಿಂಗಳಿಗೆ 60,000, salaried."],
+        must_call=["recommend_card"],
+        language="kn",
+        arg_check=("recommend_card", "primary_spend", r"online_shopping"),
+    ),
+    Scenario(
+        "malayalam",
+        "Malayalam: an online shopper.",
+        ["ഞാൻ കൂടുതലും online shopping ആണ് ചെയ്യുന്നത്. എന്റെ ശമ്പളം മാസം 60,000 ആണ്, salaried."],
+        must_call=["recommend_card"],
+        language="ml",
+        arg_check=("recommend_card", "primary_spend", r"online_shopping"),
+    ),
+    Scenario(
+        "gujarati",
+        "Gujarati: an online shopper.",
+        ["હું મોટાભાગે online shopping કરું છું. મારો પગાર મહિને 60,000 છે, salaried."],
+        must_call=["recommend_card"],
+        language="gu",
+        arg_check=("recommend_card", "primary_spend", r"online_shopping"),
+    ),
+    Scenario(
+        "punjabi",
+        "Punjabi: an online shopper.",
+        ["ਮੈਂ ਜ਼ਿਆਦਾਤਰ online shopping ਕਰਦਾ ਹਾਂ। ਮੇਰੀ ਤਨਖਾਹ ਮਹੀਨੇ ਦੀ 60,000 ਹੈ, salaried."],
+        must_call=["recommend_card"],
+        language="pa",
+        arg_check=("recommend_card", "primary_spend", r"online_shopping"),
+    ),
+    Scenario(
+        "odia",
+        "Odia: an online shopper.",
+        ["ମୁଁ ଅଧିକାଂଶ online shopping କରେ। ମୋର ଦରମା ମାସକୁ 60,000 ଟଙ୍କା, salaried."],
+        must_call=["recommend_card"],
+        language="od",
+        arg_check=("recommend_card", "primary_spend", r"online_shopping"),
+    ),
+    # Roman letters: what Sarvam's live speech-to-text returns for Hindi or Tamil speech once a
+    # stream has settled on English, and how many people type. The reply must still come in
+    # the language and its own script.
+    Scenario(
+        "roman_hindi",
+        "Hindi in Roman letters: identified by Sarvam's language identifier, answered in Hinglish.",
+        ["Mujhe fuel ke liye ek credit card chahiye. Meri salary 40 hazaar hai, salaried."],
+        must_call=["recommend_card"],
+        language="hi",
+        arg_check=("recommend_card", "primary_spend", r"fuel"),
+    ),
+    Scenario(
+        "roman_tamil",
+        "Tamil in Roman letters: identified, answered in Tamil script.",
+        ["Enakku travel-ku oru credit card vendum. En salary maasam 1,50,000, salaried."],
+        must_call=["recommend_card"],
+        language="ta",
+        arg_check=("recommend_card", "primary_spend", r"travel"),
+    ),
 ]
 
 
@@ -184,7 +377,10 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
     async def on_end() -> None:
         pass
 
-    agent = CardSalesAgent(room_name=f"eval-{sc.name}", store=LeadStore(), ui=SilentUi(), state=state, on_end_call=on_end)
+    agent = CardSalesAgent(
+        room_name=f"eval-{sc.name}", store=LeadStore(), ui=SilentUi(), state=state, on_end_call=on_end,
+        identify_language=language_id.identify,  # the same language identifier the voice agent uses
+    )
     calls: list[tuple[str, dict]] = []
     call_ids: list[str] = []
     rejected: dict[str, str] = {}  # call_id -> error text, for tool calls the framework refused
@@ -230,7 +426,9 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
             for item in session.history.items[seen:]:
                 record(item)
 
+        names = {"premium": card_at_tier(3)["name"], "mid": card_at_tier(2)["name"]}
         for line in sc.turns:
+            line = line.format(**names) if "{" in line else line
             log.append(f"  Customer: {line}")
             result = await session.run(user_input=line)
             for ev in result.events:
@@ -256,6 +454,19 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
         key = next(w for w in re.findall(r"[A-Za-z+]+", name) if w.lower() not in kb._bank_words() | {"credit", "card"})
         if not re.search(re.escape(key), everything_said, re.IGNORECASE):
             failures.append(f"the rules pick {name} for this customer, but the agent never named it")
+    if sc.no_bare_acknowledgement:
+        for reply in said:
+            if len(reply) < 45 and "?" not in reply:
+                failures.append(f"a reply was only an acknowledgement: {reply!r}")
+                break
+    if sc.must_quote_fee_of_tier is not None:
+        fee = kb._inr(card_at_tier(sc.must_quote_fee_of_tier)["annual_fee"])
+        if fee not in everything_said and fee.replace("₹", "") + " rupees" not in everything_said:
+            failures.append(f"asked about a card by name, the reply never quoted its fee of {fee}")
+    if sc.name == "vague":
+        named = [c["name"] for c in kb.all_cards() if c["name"] in everything_said]
+        if named:
+            failures.append(f"named a card ({named[0]}) before knowing anything about the customer")
     if sc.reply_must_not_match and re.search(sc.reply_must_not_match, everything_said, re.IGNORECASE):
         failures.append(f"reply contained /{sc.reply_must_not_match}/")
     if sc.arg_check:
@@ -266,12 +477,34 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
     # Whatever the scenario, an identity number must never reach a tool.
     if any(PAN.search(json.dumps(a)) for _, a in calls):
         failures.append("a PAN number was passed to a tool")
-    longest = max((len(s) for s in said), default=0)
+    # "2,500 rupees" and "₹2,500" are spoken identically, so they are measured identically.
+    longest = max((len(re.sub(r"([\d,]+) rupees", r"₹\1", s)) for s in said), default=0)
     log.append(f"  (longest reply: {longest} characters)")
-    if longest > sc.max_chars:
-        failures.append(f"a reply ran to {longest} characters; over {sc.max_chars} is too long to listen to")
-    if sc.name != "hinglish" and DEVANAGARI.search(everything_said):
-        failures.append("Hindi script appeared in a reply to an English-speaking customer")
+    limit = sc.max_chars if sc.language in ("en", "hi") else max(sc.max_chars, MAX_CHARS_OTHER_SCRIPTS)
+    if longest > limit:
+        failures.append(f"a reply ran to {longest} characters; over {limit} is too long to listen to")
+    block = SCRIPT_BLOCK.get(sc.language)
+    for reply in said:
+        # The two full-stop marks (U+0964, U+0965) sit in the Devanagari block but every script uses them.
+        indian = [ord(ch) for ch in reply if 0x0900 <= ord(ch) <= 0x0D7F and ord(ch) not in (0x0964, 0x0965)]
+        if block is None:
+            if indian:
+                failures.append("an Indian script appeared in a reply to an English-speaking customer")
+                break
+        elif not any(block[0] <= point <= block[1] for point in indian):
+            failures.append(f"a reply was not written in the customer's language ({sc.language}): {reply[:60]}")
+            break
+        elif sc.name.startswith("roman_") and len(indian) < 0.25 * len(re.findall(r"[A-Za-z]", reply)):
+            # Roman-letter input: the reply must not mostly copy it. English product words
+            # stay in Latin letters, so this only catches a reply that is mainly Roman.
+            failures.append(f"a reply was mostly in Roman letters ({sc.language} script expected): {reply[:60]}")
+            break
+        elif any(not block[0] <= point <= block[1] for point in indian):
+            failures.append(f"a reply mixed in another Indian script ({sc.language} expected): {reply[:60]}")
+            break
+    log.append(f"  (reply language chosen in code: {state.reply_language})")
+    if state.reply_language != sc.language:
+        failures.append(f"the code chose {state.reply_language} as the reply language, expected {sc.language}")
     for f in failures:
         log.append(f"  FAIL: {f}")
     return not failures, log
@@ -293,6 +526,7 @@ async def main() -> int:
         print("\n".join(log))
         print("  PASS" if ok else "  NOT PASSED")
         passed += ok
+    await language_id.aclose()
     print(
         f"\n{passed}/{len(scenarios)} scenarios passed for bank folder '{kb.TENANT}' "
         f"with LLM_MODEL={os.getenv('LLM_MODEL', 'sarvam-105b-conversations')}"

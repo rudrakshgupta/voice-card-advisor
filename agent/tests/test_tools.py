@@ -61,7 +61,7 @@ def stored(path: Path) -> list[dict]:
 def test_agent_exposes_exactly_the_expected_tools(call):
     agent, *_ = call
     assert sorted(t.id for t in agent.tools) == [
-        "check_eligibility", "end_call", "recommend_card", "register_do_not_call",
+        "check_eligibility", "end_call", "explain_card", "recommend_card", "register_do_not_call",
         "save_lead", "schedule_callback", "search_faq",
     ]
 
@@ -214,8 +214,8 @@ def test_later_recommendations_keep_the_fee_for_this_customer(call):
     agent.after_statement()
     agent.statement_heard()
     r = run(agent.recommend_card(None, primary_spend="travel", monthly_income=150000, employment="salaried"))
-    assert r["recommended_card"]["name"] == "Sample Voyage" and len(r["why_it_fits"]) == 2
-    assert r["fees"] == "It costs ₹2,999 plus GST to join, and at your current spending the yearly fee would be waived."
+    assert r["recommended_card"]["name"] == "Sample Voyage"
+    assert r["say_about_the_fee"] == "It costs ₹2,999 plus GST to join, and at your current spending the yearly fee would be waived."
 
 
 def test_statement_shared_after_the_pitch_confirms_the_card_without_repeating_it(call):
@@ -226,3 +226,59 @@ def test_statement_shared_after_the_pitch_confirms_the_card_without_repeating_it
     assert r["unchanged"] is True and "why_it_fits" not in r and "one_reason" not in r
     assert "online shopping" in r["say_first"] and "would be waived" in r["say_about_the_fee"]
     assert "Do not repeat the benefits" in r["instruction"]
+
+
+def test_recommend_card_needs_no_spending_category(call):
+    # The tool used to require one, so a customer who led with anything else was asked for it.
+    agent, ui, state, _ = call
+    nothing = run(agent.recommend_card(None))
+    assert nothing["recommended_card"] is None and state.recommended is None
+    assert "recommendation" not in ui.types()  # nothing to show on the page yet
+    held = run(agent.recommend_card(None, existing_card="Paytm card", current_credit_limit="1,30,000"))
+    assert held["recommended_card"] is None and state.profile["current_credit_limit"] == "1,30,000"
+    # What they said about their card is remembered: only the new fact is passed now.
+    r = run(agent.recommend_card(None, looking_for="upgrade"))
+    assert r["recommended_card"]["name"] == "Sample Voyage" and state.recommended["id"] == "sample_voyage"
+    assert "₹1,00,000" in r["eligibility_to_confirm"]
+    shown = [data for kind, data in ui.events if kind == "profile"][-1]["profile"]
+    assert shown["existing_card"] == "Paytm card" and shown["looking_for"] == "upgrade" and shown["current_credit_limit"] == 130000
+
+
+def test_a_pitch_hands_the_model_one_reason_and_a_finished_fee_sentence(call):
+    # Left to phrase a pitch from two benefits and a fee clause, the model ran to 25 seconds
+    # and more. The page still shows everything.
+    agent, ui, state, _ = call
+    r = run(agent.recommend_card(None, primary_spend="travel", monthly_income=150000, employment="salaried"))
+    assert r["one_reason"].startswith("5 Voyage Miles") and "why_it_fits" not in r and "fees" not in r
+    assert r["say_about_the_fee"] == (
+        "It costs ₹2,999 plus GST to join and ₹2,999 plus GST a year, "
+        "and the yearly fee is waived if you spend ₹4,00,000 in a year."
+    )
+    assert "two short sentences" in r["how_to_pitch"] and r["only_if_asked"]["another_benefit"]
+    shown = [data for kind, data in ui.events if kind == "recommendation"][-1]
+    assert len(shown["why_it_fits"]) == 2 and shown["fees"].startswith("₹2,999 plus GST to join")
+    # A free card says so in its own words.
+    free = run(agent.recommend_card(None, looking_for="low_fee"))
+    assert free["say_about_the_fee"] == "Lifetime free. No joining fee and no annual fee, ever."
+
+
+def test_explaining_a_card_returns_short_sentences_for_what_was_asked(call):
+    # Answering from the card sheet in its prompt, the model recited most of it (566 characters
+    # once). The tool hands back one sentence per thing asked, two things at most.
+    agent, ui, state, _ = call
+    r = run(agent.explain_card(None, card="Voyage", about="fees, eligibility"))
+    assert r["card"] == "Sample Voyage" and len(r["say"]) == 2
+    assert r["say"][0] == (
+        "It costs ₹2,999 plus GST to join and ₹2,999 plus GST a year, "
+        "and the yearly fee is waived if you spend ₹4,00,000 in a year."
+    )
+    assert r["say"][1] == "You need to be 21 to 65 years old and earn ₹1,00,000 a month or more if you are salaried."
+    assert "rewards" in r["can_also_explain"] and "fees" not in r["can_also_explain"]
+    assert sum(len(s) for s in r["say"]) < 250
+    # Loose wording is accepted, more than two topics are trimmed, and no topic means an overview.
+    assert len(run(agent.explain_card(None, card="Spark", about="cost, who can get it, benefits, lounges"))["say"]) == 2
+    assert run(agent.explain_card(None, card="the Sample Zero card"))["say"][0].startswith("Sample Zero: Lifetime-free")
+    # Someone who said they are self-employed gets that bar, not the salaried one.
+    state.merge_profile(employment="self_employed")
+    assert "annual ITR" in run(agent.explain_card(None, card="Voyage", about="eligibility"))["say"][0]
+    assert run(agent.explain_card(None, card="Platinum Infinite"))["status"] == "unknown_card"

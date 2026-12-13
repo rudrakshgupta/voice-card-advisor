@@ -25,13 +25,14 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from livekit.agents import Agent, ChatMessage, RunContext, function_tool
+from livekit.agents import Agent, ChatMessage, ModelSettings, RunContext, StopResponse, function_tool
 
 import kb
 import rules
 from leads import LeadStore, mask_phone, normalize_indian_mobile, resolve_callback_slot, speakable_phone
-from prompts import build_instructions, reply_language_for
+from prompts import build_instructions, needs_identification, reply_language_for
 from rules import Profile
+from turns import HOLD_SECONDS, MAX_HOLDS, looks_unfinished, states_a_need
 from ui import UiChannel
 
 logger = logging.getLogger("advisor.agent")
@@ -82,7 +83,7 @@ class CallState:
         self.callback: dict[str, Any] | None = None
         self.do_not_call = False
         self.language: str | None = None  # language code reported by speech-to-text
-        self.reply_language = "en"  # language the agent answers in: "en" or "hi" (Hinglish)
+        self.reply_language = "en"  # language the agent answers in: a code from prompts.LANGUAGES
         self.statement: dict[str, Any] | None = None  # spending totals from a statement the customer shared
         self.statement_spoken = False  # whether the agent has told the customer what that statement showed
 
@@ -101,6 +102,8 @@ class CardSalesAgent(Agent):
         ui: UiChannel,
         state: CallState,
         on_end_call: Callable[[], Awaitable[None]],
+        on_reply_language: Callable[[str], None] | None = None,
+        identify_language: Callable[[str], Awaitable[str | None]] | None = None,
     ) -> None:
         super().__init__(instructions=build_instructions())
         self._room_name = room_name
@@ -108,10 +111,47 @@ class CardSalesAgent(Agent):
         self._ui = ui
         self._state = state
         self._on_end_call = on_end_call
+        self._on_reply_language = on_reply_language  # lets the harness switch the voice to match
+        self._identify_language = identify_language  # Sarvam's language identifier, for Roman-letter text
+        self._identified: dict[str, str | None] = {}  # its answers in this call, so no text is asked twice
+        self._held = ""  # words the caller said before trailing off, kept until they finish
+        self._holds = 0
+        self._hold_timer: asyncio.Task[None] | None = None
+
+    # ------------------------------------------------------------------ letting the caller finish
+
+    async def on_user_turn_completed(self, turn_ctx, new_message) -> None:
+        """Voice only: LiveKit runs this when it thinks the caller has finished a turn.
+
+        If the words so far end on "and", "uh" or the like, the caller has paused, not finished.
+        The reply is held back and the words are kept. When the caller goes on, both parts are
+        answered as one message; if they say nothing more, what they said is answered anyway.
+        """
+        text = (new_message.text_content or "").strip()
+        if self._hold_timer is not None:
+            self._hold_timer.cancel()
+            self._hold_timer = None
+        if self._held:
+            text = f"{self._held} {text}".strip()
+            new_message.content = [text]
+            self._held = ""
+        if looks_unfinished(text) and self._holds < MAX_HOLDS:
+            self._holds += 1
+            self._held = text
+            self._hold_timer = asyncio.create_task(self._answer_after_hold())
+            raise StopResponse()
+        self._holds = 0
+
+    async def _answer_after_hold(self) -> None:
+        await asyncio.sleep(HOLD_SECONDS)
+        text, self._held, self._holds, self._hold_timer = self._held, "", 0, None
+        if text:
+            logger.info("caller did not continue; answering what was said")
+            self.session.generate_reply(user_input=text)
 
     # ------------------------------------------------------------------ language
 
-    def llm_node(self, chat_ctx, tools, model_settings):
+    async def llm_node(self, chat_ctx, tools, model_settings):
         """LiveKit runs this before every LLM request, in voice and in text mode.
 
         The reply language is chosen here, in code, from the customer's last message, and the
@@ -123,14 +163,39 @@ class CardSalesAgent(Agent):
              if getattr(i, "type", None) == "message" and i.role == "user"),
             "",
         )
-        language = reply_language_for(last_said, self._state.reply_language)
+        identified = None
+        if self._identify_language is not None and needs_identification(last_said):
+            # Roman letters that do not read as English: ask what language it is. Asked once
+            # per sentence; the framework can run this step twice for the same one.
+            if last_said not in self._identified:
+                self._identified[last_said] = await self._identify_language(last_said)
+            identified = self._identified[last_said]
+        language = reply_language_for(last_said, self._state.reply_language, self._state.language, identified)
         self._state.reply_language = language
+        if self._on_reply_language is not None:
+            self._on_reply_language(language)  # before the reply is generated, so it is spoken in this voice
         index = chat_ctx.index_by_id(_INSTRUCTIONS_ITEM_ID)
         if index is not None:
             chat_ctx.items[index] = ChatMessage(
-                id=_INSTRUCTIONS_ITEM_ID, role="system", content=[build_instructions(reply_language=language)]
+                id=_INSTRUCTIONS_ITEM_ID,
+                role="system",
+                # identified is set only when the customer's words came in Roman letters
+                content=[build_instructions(reply_language=language, roman_input=identified is not None)],
             )
-        return Agent.default.llm_node(self, chat_ctx, tools, model_settings)
+        # When a recommendation is due is decided here, not left to the model: the customer has
+        # just stated a need, no card has been suggested yet, and they are not asking about a
+        # card by name. For this one step the model must call the card rules.
+        newest = chat_ctx.items[-1] if chat_ctx.items else None
+        answering_the_customer = getattr(newest, "type", None) == "message" and getattr(newest, "role", None) == "user"
+        if (
+            answering_the_customer
+            and self._state.recommended is None
+            and states_a_need(last_said)
+            and not kb.names_a_card(last_said)
+        ):
+            model_settings = ModelSettings(tool_choice={"type": "function", "function": {"name": "recommend_card"}})
+        async for chunk in Agent.default.llm_node(self, chat_ctx, tools, model_settings):
+            yield chunk
 
     # ------------------------------------------------------------------ pitching
 
@@ -138,7 +203,10 @@ class CardSalesAgent(Agent):
     async def recommend_card(
         self,
         context: RunContext,
-        primary_spend: str,
+        primary_spend: str | None = None,
+        looking_for: str | None = None,
+        existing_card: str | None = None,
+        current_credit_limit: int | str | None = None,
         monthly_income: int | str | None = None,
         employment: str | None = None,
         fee_preference: str | None = None,
@@ -147,13 +215,19 @@ class CardSalesAgent(Agent):
         age: int | str | None = None,
         credit_score: int | str | None = None,
     ) -> dict[str, Any]:
-        """Pick the best card for this customer. Call it as soon as you know their
-        main spending category, and again whenever you learn something new about them.
-        Only primary_spend is required. Leave out every argument you do not know yet.
+        """Pick the best card for this customer from whatever you know about them. No single
+        fact is required. Call it as soon as you know anything useful: what they spend on, what
+        they want from a card, a card they already hold, or their income. Call it again
+        whenever you learn something new. Leave out every argument you do not know.
 
         Args:
-            primary_spend: Where they spend most. One of: online_shopping, fuel, travel,
-                dining_entertainment, groceries_bills, everyday.
+            primary_spend: Where they spend most, if they said. One of: online_shopping, fuel,
+                travel, dining_entertainment, groceries_bills, everyday.
+            looking_for: What they want from a card, if they said. One of: upgrade (a better
+                card than the one they hold, or a higher limit), cashback, rewards (points or
+                miles), travel_benefits (lounges, low forex), fuel_savings, low_fee, first_card.
+            existing_card: A credit card they already hold, in their own words.
+            current_credit_limit: The limit on that card in rupees, as a plain number.
             monthly_income: Monthly income in rupees as a plain number, for example 60000.
             employment: One of: salaried, self_employed, student, homemaker, retired, other.
             fee_preference: no_fee if they want no annual fee, ok_if_value if a fee is fine
@@ -165,6 +239,9 @@ class CardSalesAgent(Agent):
         """
         return self._recommend(
             primary_spend=primary_spend,
+            looking_for=looking_for,
+            existing_card=existing_card,
+            current_credit_limit=current_credit_limit,
             monthly_income=monthly_income,
             employment=employment,
             fee_preference=fee_preference,
@@ -183,16 +260,35 @@ class CardSalesAgent(Agent):
         """
         profile = self._state.merge_profile(**facts)
         result = rules.recommend(profile)
+        if result.get("ask_first"):
+            # Nothing is known yet, so there is nothing to pitch and nothing to show on the page.
+            self._ui.emit("profile", profile=profile.known())
+            return result
         previous = self._state.recommended
         self._state.recommended = result.get("recommended_card")
         self._ui.emit("profile", profile=profile.known())
         self._ui.emit("recommendation", **result)  # the page shows both benefits and the general fee wording
-        # With a shared statement we know the yearly spend, so the model is given the fee for
-        # this customer (would the yearly fee be waived or not) rather than the general rule.
         chosen = kb.resolve_card((self._state.recommended or {}).get("id"))
+        if not chosen:
+            return result  # no card fits, or they already hold the top one: the result says what to tell them
+        # The model gets less than the page. It reads out most of what a tool returns, so it is
+        # handed one reason and the fee as a finished sentence. With a shared statement the yearly
+        # spend is known, and the fee sentence says whether this customer would have it waived.
         statement = self._state.statement
-        if chosen and statement:
-            result["fees"] = rules.fee_for_spender(chosen, statement.get("annual_spend"))
+        fee = rules.fee_for_spender(chosen, statement.get("annual_spend")) if statement else rules.fee_sentence(chosen)
+        reasons = result["why_it_fits"]
+        held_back = dict(result.get("only_if_asked") or {})
+        if len(reasons) > 1:
+            held_back["another_benefit"] = reasons[1]
+        brief = {
+            "recommended_card": result["recommended_card"],
+            "one_reason": reasons[0],
+            "say_about_the_fee": fee,
+            "how_to_pitch": result["how_to_pitch"],
+            **{k: v for k, v in result.items()
+               if k not in ("recommended_card", "why_it_fits", "fees", "how_to_pitch", "only_if_asked")},
+            "only_if_asked": held_back,
+        }
         same_card = bool(previous and self._state.recommended and previous["id"] == self._state.recommended["id"])
         if chosen and statement and not self._state.statement_spoken:
             # First reply after a statement. The page already shows the breakdown and the card,
@@ -207,18 +303,10 @@ class CardSalesAgent(Agent):
                     "recommended_card": self._state.recommended,
                     "unchanged": True,
                     "say_first": say_first,
-                    "say_about_the_fee": result["fees"],
+                    "say_about_the_fee": fee,
                     "instruction": _STATEMENT_SAME_CARD,
                 }
-            rest = {k: v for k, v in result.items() if k not in ("recommended_card", "why_it_fits", "fees", "how_to_pitch")}
-            return {
-                "recommended_card": result["recommended_card"],
-                "say_first": say_first,
-                "one_reason": result["why_it_fits"][0],
-                "say_about_the_fee": result["fees"],
-                "how_to_pitch": _STATEMENT_PITCH,
-                **rest,
-            }
+            return {"recommended_card": brief["recommended_card"], "say_first": say_first, **brief, "how_to_pitch": _STATEMENT_PITCH}
         if same_card:
             # The new facts did not change the answer: stop the model from pitching it all again.
             return {
@@ -227,7 +315,7 @@ class CardSalesAgent(Agent):
                 "instruction": "Same card as before, and you have already pitched it. Do not repeat "
                 "the benefits or the fee. Acknowledge in a few words and move the conversation forward.",
             }
-        return result
+        return brief
 
     # ------------------------------------------------------------------ a shared statement
 
@@ -293,6 +381,21 @@ class CardSalesAgent(Agent):
         self._ui.emit("eligibility", **result)
         return result
 
+    @function_tool()
+    async def explain_card(self, context: RunContext, card: str, about: str | None = None) -> dict[str, Any]:
+        """Get the facts about one of this bank's cards as short sentences ready to say. Call it
+        whenever the customer asks about one of these cards by name, or asks what a card costs,
+        who can get it, or what it gives. Say what it returns instead of reading from the card
+        details yourself. Never call it for a card the customer holds from elsewhere.
+
+        Args:
+            card: The card's name, as the customer said it or as recommend_card gave it.
+            about: What they asked about. One or two of: fees, eligibility, rewards, lounge,
+                welcome, overview. Separate two with a comma, for example "fees, eligibility".
+        """
+        result = rules.explain(card, about, Profile.from_raw(**self._state.profile))
+        return result
+
     # ------------------------------------------------------------------ knowledge base
 
     @function_tool()
@@ -302,7 +405,8 @@ class CardSalesAgent(Agent):
         Use it for any question the card details do not answer.
 
         Args:
-            query: The customer's question in English, in a few plain words.
+            query: The customer's question in a few plain English words. Translate it to
+                English first if they asked in another language: the knowledge base is in English.
         """
         hits = kb.search_faq(query)
         self._ui.emit("faq", query=query, matches=[h["question"] for h in hits])
@@ -312,7 +416,14 @@ class CardSalesAgent(Agent):
                 "instruction": "The knowledge base has no answer. Say you do not have that "
                 "information and offer a callback from an advisor. Do not guess.",
             }
-        return {"found": True, "answers": [{"question": h["question"], "answer": h["answer"]} for h in hits]}
+        return {
+            "found": True,
+            "answers": [{"question": h["question"], "answer": h["answer"]} for h in hits],
+            # Without a brief the model reads the whole entry aloud, which runs long, and longer
+            # still in Indian scripts.
+            "how_to_answer": "Answer only what the customer asked, in at most two short sentences. "
+            "Leave out the rest of the entry unless they ask for more.",
+        }
 
     # ------------------------------------------------------------------ closing
 

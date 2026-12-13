@@ -15,7 +15,7 @@ export type Recommendation = {
   welcome_benefit?: string;
   runner_up?: CardRef | null;
   ruled_out?: { name: string; because: string[] };
-  still_unknown?: string[];
+  worth_asking_next?: string;
 };
 
 export type Eligibility = {
@@ -68,6 +68,8 @@ export type CallInfo = {
     llm: string;
     tts: string;
     voice: string;
+    /** Names of the languages the agent can answer in. */
+    languages?: string[];
     summary_model: string;
     lead_store: string;
     max_call_seconds: number;
@@ -83,6 +85,8 @@ export type CallInfo = {
   turns: Latency[];
   userTurn?: { transcription_delay?: number; end_of_turn_delay?: number };
   language?: string;
+  /** The language chosen in code for the reply, and the voice switched to for it. */
+  replyLanguage?: { code: string; name: string; voice: string; tts: string; listening?: string };
   error?: { stage: string; hint: string; detail?: string; recoverable: boolean };
   ending?: string;
   summary?: Summary;
@@ -132,6 +136,8 @@ export function reduce(state: CallInfo, action: Action): CallInfo {
       return { ...state, statement: e as unknown as StatementInfo };
     case 'language':
       return { ...state, language: String(e.code) };
+    case 'reply_language':
+      return { ...state, replyLanguage: e as unknown as CallInfo['replyLanguage'] };
     case 'latency':
       return { ...state, turns: [...state.turns, e as Latency] };
     case 'latency_user':

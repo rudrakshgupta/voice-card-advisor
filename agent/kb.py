@@ -69,6 +69,12 @@ def _card_key(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", "".join(words))
 
 
+def names_a_card(text: str) -> bool:
+    """Does the text mention one of this bank's cards by name?"""
+    squashed = re.sub(r"[^a-z0-9]", "", text.lower())
+    return any(_card_key(c["name"]) in squashed for c in all_cards())
+
+
 def resolve_card(name_or_id: str | None) -> dict[str, Any] | None:
     """Find a card from whatever the model passed: an id, a full name or just 'Voyage'."""
     needle = _card_key(name_or_id or "")

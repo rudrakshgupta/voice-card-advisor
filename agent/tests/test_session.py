@@ -154,3 +154,109 @@ def test_reply_language_is_set_in_code_from_the_customers_last_message(tmp_path,
     state = asyncio.run(scenario())
     assert seen == ["english", "hinglish", "hinglish", "english"]
     assert state.reply_language == "en"
+
+
+def test_voice_is_told_the_reply_language_before_each_reply(tmp_path, monkeypatch):
+    """Any supported Indian language switches both the prompt and the voice, in code."""
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+    told_model: list[str] = []
+    told_voice: list[str] = []
+
+    class SpyStream(ScriptedStream):
+        async def _run(self) -> None:
+            prompt = next(i.text_content for i in self._chat_ctx.items if getattr(i, "role", None) == "system")
+            told_model.append(next((n for n in ("Tamil", "Bengali", "Marathi", "Hinglish") if f"spoken {n}" in prompt or f"natural {n}" in prompt), "English"))
+            await super()._run()
+
+    class SpyLLM(ScriptedLLM):
+        def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, **_):
+            return SpyStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
+
+    async def scenario():
+        async def on_end() -> None:
+            pass
+
+        state = CallState()
+        agent = CardSalesAgent(
+            room_name="r", store=LeadStore(), ui=FakeUi(), state=state, on_end_call=on_end,
+            on_reply_language=told_voice.append,
+        )
+        async with AgentSession(llm=SpyLLM(["a", "b", "c", "d", "e"])) as session:
+            await session.start(agent=agent)
+            await session.run(user_input="எனக்கு travel card வேண்டும்")
+            await session.run(user_input="9876543210")  # a phone number does not flip the language
+            await session.run(user_input="আমার একটা cashback card চাই")
+            await session.run(user_input="मला fuel साठी card हवे आहे")
+            await session.run(user_input="Thanks, please carry on in English from here.")
+        return state
+
+    state = asyncio.run(scenario())
+    assert told_model == ["Tamil", "Tamil", "Bengali", "Marathi", "English"]
+    assert told_voice == ["ta", "ta", "bn", "mr", "en"]  # the voice gets the same decision, before the reply
+    assert state.reply_language == "en"
+
+
+def test_roman_letter_hindi_is_identified_once_and_answered_in_hindi(tmp_path, monkeypatch):
+    """Speech that the live transcriber wrote in Roman letters still gets the right language."""
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+    asked: list[str] = []
+    told_voice: list[str] = []
+
+    async def identify(text: str) -> str | None:
+        asked.append(text)
+        return "hi-IN" if "chahiye" in text else "en-IN"
+
+    async def scenario():
+        async def on_end() -> None:
+            pass
+
+        state = CallState()
+        agent = CardSalesAgent(
+            room_name="r", store=LeadStore(), ui=FakeUi(), state=state, on_end_call=on_end,
+            on_reply_language=told_voice.append, identify_language=identify,
+        )
+        async with AgentSession(llm=ScriptedLLM(["a", "b", "c"])) as session:
+            await session.start(agent=agent)
+            await session.run(user_input="I travel a lot for work.")  # reads as English: not asked
+            await session.run(user_input="Mujhe fuel ke liye ek credit card chahiye.")
+            await session.run(user_input="okay")
+        return state
+
+    state = asyncio.run(scenario())
+    assert asked == ["Mujhe fuel ke liye ek credit card chahiye."]
+    assert told_voice == ["en", "hi", "hi"] and state.reply_language == "hi"
+
+
+def test_a_stated_need_requires_the_card_rules_and_nothing_else_does(tmp_path, monkeypatch):
+    """When a recommendation is due is decided in code. The model once answered "I want to
+    upgrade" with another question, so for that one step the tool call is required."""
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+    required: list[str | None] = []
+
+    class SpyLLM(ScriptedLLM):
+        def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, tool_choice=None, **_):
+            named = tool_choice["function"]["name"] if isinstance(tool_choice, dict) else None
+            required.append(named)
+            return ScriptedStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
+
+    async def scenario():
+        async def on_end() -> None:
+            pass
+
+        state = CallState()
+        agent = CardSalesAgent(room_name="r", store=LeadStore(), ui=FakeUi(), state=state, on_end_call=on_end)
+        model = SpyLLM([
+            "What are you looking for?",                                     # a question: free to answer
+            ("recommend_card", {"looking_for": "upgrade"}), "Here is a card.",  # a need: tool required, then free to speak
+            "It is ₹999.",                                                   # a card is already suggested: free
+        ])
+        async with AgentSession(llm=model) as session:
+            await session.start(agent=agent)
+            await session.run(user_input="Will applying hurt my CIBIL score?")
+            await session.run(user_input="I want to upgrade my card.")
+            await session.run(user_input="And what about cashback?")
+        return state
+
+    state = asyncio.run(scenario())
+    assert required == [None, "recommend_card", None, None]
+    assert state.recommended is not None

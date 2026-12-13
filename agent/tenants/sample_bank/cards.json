@@ -4,7 +4,7 @@
     "advisor": "Meera",
     "role": "a credit card advisor at Sample Bank",
     "disclaimer": "Sample Bank is a fictional bank created for this demo. All products, fees and terms are sample data.",
-    "greeting": "Hi, I'm Meera, an AI assistant from Sample Bank. I can help you find the right credit card, and you can speak to me in English or Hindi. To start, where do you spend the most each month: shopping, fuel, travel, or something else?",
+    "greeting": "Hi, I'm Meera, an AI assistant from Sample Bank. I can help you find the right credit card, and you can speak to me in English, Hindi, or another Indian language such as Tamil or Bengali. What can I help you with today: a new card, an upgrade, or a question about our cards?",
     "identity_rule": "Sample Bank is a fictional bank made up for this demo. If the customer asks whether you are really from a bank, whether this is an official service, or whether the bank is real, say plainly that this is a demonstration with a made-up bank and that no real application is created.",
     "official_channel": "the official Sample Bank app",
     "lead_next_step": "An SMS with a secure link is sent to this number. The customer completes a short form and video KYC there. A decision usually comes within 2 working days of KYC."
@@ -29,6 +29,8 @@
   "cards": [
     {
       "id": "sample_zero",
+      "tier": 1,
+      "reward_type": "cashback",
       "name": "Sample Zero",
       "tagline": "Lifetime-free cashback card for everyday spends",
       "best_for": [
@@ -78,6 +80,8 @@
     },
     {
       "id": "sample_drive",
+      "tier": 1,
+      "reward_type": "cashback",
       "name": "Sample Drive",
       "tagline": "Fuel and household bills card for daily commuters",
       "best_for": [
@@ -127,6 +131,8 @@
     },
     {
       "id": "sample_spark",
+      "tier": 2,
+      "reward_type": "cashback",
       "name": "Sample Spark",
       "tagline": "Shopping, food delivery and entertainment card",
       "best_for": [
@@ -176,6 +182,8 @@
     },
     {
       "id": "sample_voyage",
+      "tier": 3,
+      "reward_type": "miles",
       "name": "Sample Voyage",
       "tagline": "Premium travel card with lounge access and low forex markup",
       "best_for": [
@@ -227,6 +235,8 @@
     },
     {
       "id": "sample_secure",
+      "tier": 0,
+      "reward_type": "cashback",
       "name": "Sample Secure",
       "tagline": "Card against a fixed deposit, for building or rebuilding credit",
       "best_for": [
