@@ -183,6 +183,27 @@ def _fee_brief(card: dict[str, Any]) -> str:
     return brief
 
 
+def fee_for_spender(card: dict[str, Any], annual_spend: int | None) -> str:
+    """The fee as one ready-to-say sentence when a shared statement gives the yearly spend.
+
+    Says what the spend threshold means for this customer instead of stating the general rule,
+    and still names the joining fee: spending never waives that. It is a whole sentence on
+    purpose. Given a loose clause, the model fell back on the general rule from its prompt,
+    which is longer and drops the one thing the statement adds. The page keeps the full
+    general wording.
+    """
+    waiver = card.get("fee_waiver_spend")
+    if not card["annual_fee"] or not waiver or not annual_spend:
+        return _fee_brief(card)
+    join = f"It costs {_inr(card['joining_fee'])} plus GST to join"
+    if annual_spend >= waiver:
+        return f"{join}, and at your current spending the yearly fee would be waived."
+    return (
+        f"{join} and {_inr(card['annual_fee'])} plus GST a year, because your spending is "
+        f"below the {_inr(waiver)} a year that waives the yearly fee."
+    )
+
+
 def _why(card: dict[str, Any], p: Profile) -> list[str]:
     """The two benefits worth saying out loud. Kept short in the catalogue on purpose:
     the model tends to read out everything a tool returns."""

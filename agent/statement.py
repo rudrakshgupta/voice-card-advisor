@@ -278,12 +278,3 @@ def _period(months: list[str]) -> str | None:
         return None
     first, last = (datetime.strptime(m, "%Y-%m").strftime("%b %Y") for m in (months[0], months[-1]))
     return first if first == last else f"{first} to {last}"
-
-
-def spoken_brief(summary: dict[str, Any]) -> str:
-    """The summary as one line of plain facts for the LLM to turn into speech."""
-    parts = [f"{c['label'].lower()} about ₹{c['monthly']:,} a month" for c in summary["categories"][:3]]
-    return (
-        f"Over {summary['months']} month(s), total card spending is about ₹{summary['monthly_spend']:,} a month "
-        f"(about ₹{summary['annual_spend']:,} a year). Largest categories: " + "; ".join(parts) + "."
-    )

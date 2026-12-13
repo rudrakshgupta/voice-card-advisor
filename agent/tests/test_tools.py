@@ -153,3 +153,76 @@ def test_phone_numbers_are_redacted_from_tool_logs():
     assert redact('{"mobile_number": "9876543210"}') == '{"mobile_number": "••••••3210"}'
     assert redact("call +91 98765 43210 now") == "call ••••••3210 now"
     assert redact("income 150000, age 34") == "income 150000, age 34"
+
+
+SAMPLE_STATEMENT = Path(__file__).resolve().parents[2] / "web" / "public" / "sample-statement.csv"
+
+
+def share_statement(state) -> dict:
+    """What agent.py does once the customer has shared a statement and it has been read."""
+    import statement
+
+    totals = statement.summarise("sample-statement.csv", SAMPLE_STATEMENT.read_bytes())
+    state.statement = totals
+    return totals
+
+
+def brief_in(instruction: str) -> dict:
+    """The recommendation the harness hands the model inside its instruction."""
+    return json.loads(instruction[instruction.index("{"):])
+
+
+def test_first_recommendation_after_a_statement_is_cut_to_three_facts(call):
+    # A live call on this path ran to about 70 words, because the model reads out most of what
+    # a tool returns. The tool now hands it one statement fact, one benefit and one fee clause.
+    agent, ui, state, _ = call
+    share_statement(state)
+    told = agent.after_statement()
+    # The card is picked in code. The model is told to speak, not to call the tool or ask first.
+    assert "do not call recommend_card" in told and "do not ask for anything first" in told
+    r = brief_in(told)
+    assert r["recommended_card"]["name"] == "Sample Spark" and state.profile["primary_spend"] == "online_shopping"
+    assert r["say_first"] == "Your biggest spend is online shopping, about ₹11,500 a month."
+    assert r["one_reason"].startswith("5% cashback") and "three sentences" in r["how_to_pitch"]
+    # About ₹4,43,000 a year is above Spark's ₹1,20,000 threshold. The joining fee is still named.
+    assert r["say_about_the_fee"] == (
+        "It costs ₹999 plus GST to join, and at your current spending the yearly fee would be waived."
+    )
+    # One fee statement and one benefit reach the model, not the general wording as well.
+    assert "fees" not in r and "why_it_fits" not in r
+    # The page is not shortened: it still gets both benefits and the general fee wording.
+    shown = [data for kind, data in ui.events if kind == "recommendation"][-1]
+    assert len(shown["why_it_fits"]) == 2 and "if you spend ₹1,20,000 in a year" in shown["fees"]
+
+
+def test_statement_leads_only_the_reply_that_follows_it(call):
+    agent, ui, state, _ = call
+    totals = share_statement(state)
+    agent.after_statement()
+    assert state.statement_spoken is False  # not until the reply has been said
+    agent.statement_heard()
+    again = run(agent.recommend_card(None, primary_spend=totals["top"], monthly_income=80000))
+    assert again["unchanged"] is True and "say_first" not in again
+    assert "Do not repeat" in again["instruction"]
+
+
+def test_later_recommendations_keep_the_fee_for_this_customer(call):
+    # After the statement, a different card can still come up. Its fee is still stated for
+    # this customer's spending: about ₹4,43,000 a year clears Voyage's ₹4,00,000 threshold.
+    agent, ui, state, _ = call
+    share_statement(state)
+    agent.after_statement()
+    agent.statement_heard()
+    r = run(agent.recommend_card(None, primary_spend="travel", monthly_income=150000, employment="salaried"))
+    assert r["recommended_card"]["name"] == "Sample Voyage" and len(r["why_it_fits"]) == 2
+    assert r["fees"] == "It costs ₹2,999 plus GST to join, and at your current spending the yearly fee would be waived."
+
+
+def test_statement_shared_after_the_pitch_confirms_the_card_without_repeating_it(call):
+    agent, ui, state, _ = call
+    run(agent.recommend_card(None, primary_spend="online_shopping"))  # pitched from what they said
+    share_statement(state)
+    r = brief_in(agent.after_statement())
+    assert r["unchanged"] is True and "why_it_fits" not in r and "one_reason" not in r
+    assert "online shopping" in r["say_first"] and "would be waived" in r["say_about_the_fee"]
+    assert "Do not repeat the benefits" in r["instruction"]

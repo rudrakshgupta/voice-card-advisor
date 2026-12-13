@@ -360,7 +360,6 @@ async def entrypoint(ctx: JobContext) -> None:
 
         logger.info("statement read: %s transactions over %s month(s)", totals["transactions"], totals["months"])
         state.statement = totals
-        state.merge_profile(primary_spend=totals["top"])
         ui.emit("statement", status="done", **totals)
         ui.emit(
             "tool",
@@ -368,12 +367,9 @@ async def entrypoint(ctx: JobContext) -> None:
             args=json.dumps({"transactions": totals["transactions"], "months": totals["months"], "top": totals["top"]}),
             ok=True,
         )
-        session.generate_reply(
-            instructions="The customer has just shared a statement on the page and agreed that you may read it. "
-            f"What it shows: {statement.spoken_brief(totals)} "
-            "In one or two short sentences, tell them the two categories where they spend the most, with the "
-            f"monthly amounts. Then call recommend_card with primary_spend set to {totals['top']}."
-        )
+        # The card is picked in code from the totals; the model only says it.
+        reply = session.generate_reply(instructions=agent.after_statement())
+        reply.add_done_callback(lambda _: agent.statement_heard())
 
     def on_statement(reader: rtc.ByteStreamReader, participant_identity: str) -> None:
         asyncio.create_task(read_statement(reader))

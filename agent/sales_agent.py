@@ -20,6 +20,7 @@ Each tool maps to a system a bank would already have:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -51,6 +52,26 @@ def _clean(value: Any) -> Any:
     return value
 
 
+_STATEMENT_PITCH = (
+    "Say exactly three sentences, in the customer's language: first say_first; then the card "
+    "name with one_reason, keeping its figures but naming at most three examples from any "
+    "list in it; then say_about_the_fee. Finish with a question of at most six words. Nothing "
+    "else: the page already shows the full breakdown and the card's other benefits."
+)
+_STATEMENT_SAME_CARD = (
+    "Same card as before, and their statement supports it. Say exactly two sentences, in the "
+    "customer's language: say_first, adding that this is why the card suits them; then "
+    "say_about_the_fee. Finish with a question of at most six words. Do not repeat the benefits."
+)
+
+
+def _statement_headline(statement: dict[str, Any]) -> str:
+    """The one statement fact worth saying aloud: the biggest named category and its monthly amount."""
+    categories = statement["categories"]
+    top = next((c for c in categories if c["key"] == statement.get("top")), categories[0])
+    return f"Your biggest spend is {top['label'].lower()}, about {kb._inr(top['monthly'])} a month."
+
+
 class CallState:
     """What this call has established so far. Read by the tools and by the call summary."""
 
@@ -63,6 +84,7 @@ class CallState:
         self.language: str | None = None  # language code reported by speech-to-text
         self.reply_language = "en"  # language the agent answers in: "en" or "hi" (Hinglish)
         self.statement: dict[str, Any] | None = None  # spending totals from a statement the customer shared
+        self.statement_spoken = False  # whether the agent has told the customer what that statement showed
 
     def merge_profile(self, **fields: Any) -> Profile:
         """Remember every fact the customer gives, so later tools need not be told again."""
@@ -141,7 +163,7 @@ class CardSalesAgent(Agent):
             age: Age in years, as a plain number.
             credit_score: CIBIL or credit score as a plain number, if they mention it.
         """
-        profile = self._state.merge_profile(
+        return self._recommend(
             primary_spend=primary_spend,
             monthly_income=monthly_income,
             employment=employment,
@@ -151,24 +173,53 @@ class CardSalesAgent(Agent):
             age=age,
             credit_score=credit_score,
         )
+
+    def _recommend(self, *, statement_reply_starts_here: bool = True, **facts: Any) -> dict[str, Any]:
+        """Run the card rules and return the result the way the model should hear it.
+
+        Used by the recommend_card tool, and by after_statement() when the harness picks the
+        card itself. statement_reply_starts_here is False only for the latter, which marks the
+        statement as spoken once the reply has actually been said.
+        """
+        profile = self._state.merge_profile(**facts)
         result = rules.recommend(profile)
         previous = self._state.recommended
         self._state.recommended = result.get("recommended_card")
-        # With a shared statement we know the yearly spend, so we can say honestly whether
-        # this customer would clear the fee-waiver threshold.
-        chosen = kb.resolve_card((self._state.recommended or {}).get("id"))
-        yearly = (self._state.statement or {}).get("annual_spend")
-        if chosen and yearly and chosen.get("fee_waiver_spend"):
-            waived = yearly >= chosen["fee_waiver_spend"]
-            result["fee_waiver_for_this_customer"] = (
-                f"Their statement shows about {kb._inr(yearly)} a year of spending, which is "
-                + ("above" if waived else "below")
-                + f" the {kb._inr(chosen['fee_waiver_spend'])} that waives the yearly renewal fee. "
-                "The joining fee is still payable either way. Say both facts plainly."
-            )
         self._ui.emit("profile", profile=profile.known())
-        self._ui.emit("recommendation", **result)
-        if previous and self._state.recommended and previous["id"] == self._state.recommended["id"]:
+        self._ui.emit("recommendation", **result)  # the page shows both benefits and the general fee wording
+        # With a shared statement we know the yearly spend, so the model is given the fee for
+        # this customer (would the yearly fee be waived or not) rather than the general rule.
+        chosen = kb.resolve_card((self._state.recommended or {}).get("id"))
+        statement = self._state.statement
+        if chosen and statement:
+            result["fees"] = rules.fee_for_spender(chosen, statement.get("annual_spend"))
+        same_card = bool(previous and self._state.recommended and previous["id"] == self._state.recommended["id"])
+        if chosen and statement and not self._state.statement_spoken:
+            # First reply after a statement. The page already shows the breakdown and the card,
+            # so the spoken reply is cut to three facts, two of them as ready sentences. The
+            # model reads out most of what a tool returns: the first live call on this path
+            # ran to about 80 words.
+            if statement_reply_starts_here:
+                self._state.statement_spoken = True
+            say_first = _statement_headline(statement)
+            if same_card:
+                return {
+                    "recommended_card": self._state.recommended,
+                    "unchanged": True,
+                    "say_first": say_first,
+                    "say_about_the_fee": result["fees"],
+                    "instruction": _STATEMENT_SAME_CARD,
+                }
+            rest = {k: v for k, v in result.items() if k not in ("recommended_card", "why_it_fits", "fees", "how_to_pitch")}
+            return {
+                "recommended_card": result["recommended_card"],
+                "say_first": say_first,
+                "one_reason": result["why_it_fits"][0],
+                "say_about_the_fee": result["fees"],
+                "how_to_pitch": _STATEMENT_PITCH,
+                **rest,
+            }
+        if same_card:
             # The new facts did not change the answer: stop the model from pitching it all again.
             return {
                 "recommended_card": self._state.recommended,
@@ -177,6 +228,35 @@ class CardSalesAgent(Agent):
                 "the benefits or the fee. Acknowledge in a few words and move the conversation forward.",
             }
         return result
+
+    # ------------------------------------------------------------------ a shared statement
+
+    def after_statement(self) -> str:
+        """The instruction for the one reply that follows a statement being read.
+
+        Called by the harness once state.statement is set. The card is picked here, in code,
+        and the model is only asked to say it. Asking the model to call recommend_card itself
+        was not reliable: in a scripted run, mid-way through its questions, it asked for the
+        customer's income again and never mentioned the statement.
+        """
+        statement = self._state.statement or {}
+        self._state.statement_spoken = False
+        brief = self._recommend(statement_reply_starts_here=False, primary_spend=statement.get("top"))
+        opening = "The customer has just shared a statement on the page and agreed that you may read it. "
+        if not brief.get("recommended_card"):
+            return opening + (
+                "No card fits their profile right now. Say that in one sentence and offer a "
+                "callback from an advisor."
+            )
+        return opening + (
+            "The bank's rules have already picked the card from it, so do not call recommend_card "
+            "for this reply and do not ask for anything first. Speak now, exactly as how_to_pitch "
+            "or instruction in this result says: " + json.dumps(brief, ensure_ascii=False)
+        )
+
+    def statement_heard(self) -> None:
+        """The reply about the statement has been said; later recommendations go back to normal."""
+        self._state.statement_spoken = True
 
     @function_tool()
     async def check_eligibility(

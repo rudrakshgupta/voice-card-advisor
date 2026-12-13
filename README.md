@@ -91,9 +91,10 @@ After each call, the console shows a CRM-style summary: outcome, interest level,
 
 A customer who is not sure where they spend can press **Share a statement** during the call. The page
 explains what will happen before anything is sent; the customer then picks a file or the synthetic
-sample. The agent reduces it to monthly totals by category, tells the customer the top two, and
-feeds the top category and the yearly spend into the recommendation, so it can say honestly whether
-this customer would clear a card's fee-waiver threshold.
+sample. The agent reduces it to monthly totals by category and picks the card in code from the top
+category. The page shows the full breakdown; Meera says only three things: the biggest category, the
+card with one reason, and the fee for this customer. Because the yearly spend is now known, the fee
+line says honestly whether this customer would clear the card's fee-waiver threshold.
 
 - **Where the file goes.** Browser to agent over the call's own connection (a LiveKit byte stream). It
   is not uploaded to the web server.
@@ -133,8 +134,9 @@ The console also shows per-turn latency split by stage, so a slow turn can be tr
 
 ### What the first runs against the real model showed
 
-Running the scripted scenarios against `sarvam-105b-conversations` surfaced four model errors. None
-raised an exception on Sarvam's side, and all four were fixed in the harness rather than by changing model.
+Running the scripted scenarios and live calls against `sarvam-105b-conversations` surfaced seven model
+errors. None raised an exception on Sarvam's side, and all seven were fixed in the harness rather than
+by changing model.
 
 | What happened | Fix |
 |---|---|
@@ -144,12 +146,14 @@ raised an exception on Sarvam's side, and all four were fixed in the harness rat
 | A greeting that mixed English and Hindi made it drop Hindi words into English replies. | The fixed greeting is English only. |
 | For the call summary, `sarvam-105b` wrote almost-JSON with sentence values left unquoted. | The summary request uses JSON mode, and the parser repairs unquoted values as a second line of defence. |
 | Given a loosely worded fee line, it told a customer that "both" the joining and yearly fees were waived by spending. | The fee line now reads "X to join, then Y a year; the yearly fee is waived if you spend Z", the prompt states the rule, and a test pins the wording. |
+| When a statement was shared, the model was told to call the recommendation tool. Mid-way through its own questions it asked for the customer's income again instead and never mentioned the statement. When it did call the tool, the reply ran to about 80 words. | The card is now picked in code when a statement arrives (`after_statement` in `sales_agent.py`). The model is handed two ready sentences and one benefit to say, which brings the reply to about 50 words, and a scripted scenario covers it. |
 
-After these changes the ten scripted scenarios were run for both bank folders. On the last full run
-each folder passed nine of ten; the two misses (one reply a little too long, one identity answer that
-did not say "demo") were fixed and passed when re-run. The model is not deterministic, so results can
-differ slightly between runs, which is why the scenarios are meant to be re-run after every prompt or
-model change.
+There are now eleven scripted scenarios, the eleventh being the shared statement. The last full run
+for the HDFC concept folder, after the statement change, passed eleven of eleven. The fictional bank
+folder was last run in full before that change: nine of ten, with the miss (an identity answer that
+did not say "demo") fixed and passed when re-run; since then only its statement scenario has been
+re-run, and it passed. The model is not deterministic, so results can differ slightly between runs,
+which is why the scenarios are meant to be re-run after every prompt or model change.
 
 Live calls through the page (typed input, spoken replies) covered the flow end to end: pitch,
 objection, FAQ answer, number read-back, lead saved with consent, a Hinglish reply, a shared

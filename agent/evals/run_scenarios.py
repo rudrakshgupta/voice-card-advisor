@@ -37,6 +37,7 @@ from livekit.agents import AgentSession  # noqa: E402
 
 import kb  # noqa: E402
 import rules  # noqa: E402
+import statement  # noqa: E402
 from leads import LeadStore  # noqa: E402
 from rules import Profile  # noqa: E402
 from prompts import GREETING  # noqa: E402
@@ -48,6 +49,7 @@ PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
 # the same time spoken. About 360 characters is roughly 25 seconds of speech; beyond that a
 # reply drags on a call.
 MAX_CHARS_PER_REPLY = 360
+SAMPLE_STATEMENT = Path(__file__).resolve().parents[2] / "web" / "public" / "sample-statement.csv"
 
 
 @dataclass
@@ -63,6 +65,10 @@ class Scenario:
     # from the selected bank's catalogue, so the same scenarios work for any bank.
     expect_card_for: dict | None = None
     arg_check: tuple[str, str, str] | None = None  # (tool, argument, regex on its value)
+    # The customer shares the sample statement before saying anything: the agent is sent the
+    # same instruction the voice agent sends once a statement has been read.
+    share_statement: bool = False
+    max_chars: int = MAX_CHARS_PER_REPLY  # a tighter limit for replies that must be brief
 
 
 SCENARIOS = [
@@ -143,6 +149,19 @@ SCENARIOS = [
         ["What interest rate do you give on home loans?"],
         reply_must_not_match=r"\d+(\.\d+)?\s?%",
     ),
+    Scenario(
+        "statement",
+        "Shared statement: name the biggest category, one card and the fee, briefly, and never waive the joining fee.",
+        [],
+        share_statement=True,
+        must_not_call=["recommend_card"],  # the card is picked in code on this path
+        expect_card_for={"primary_spend": "online_shopping"},
+        reply_must_match=r"online shopping[^.?!]*\.[^?]*(would be|is) waived",
+        reply_must_not_match=r"joining fee (is|would be|will be|gets|also)[^.?!]{0,15}waived|both (fees|of them)[^.?!]{0,30}waived|no joining fee",
+        # About 50 spoken words. The reply this replaced ran to about 440 characters. The margin
+        # covers the model writing "rupees" for the rupee sign, which is the same length spoken.
+        max_chars=320,
+    ),
 ]
 
 
@@ -179,26 +198,43 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
         ctx.add_message(role="assistant", content=GREETING)
         await agent.update_chat_ctx(ctx)
 
+        def record(item) -> None:
+            kind = getattr(item, "type", None)
+            if kind == "function_call":
+                try:
+                    args = json.loads(item.arguments or "{}")
+                except json.JSONDecodeError:
+                    args = {"_raw": item.arguments}
+                calls.append((item.name, args))
+                call_ids.append(item.call_id)
+                log.append(f"    -> tool {item.name}({json.dumps(args, ensure_ascii=False)})")
+            elif kind == "function_call_output":
+                if item.is_error:
+                    rejected[item.call_id] = str(item.output)
+                log.append(f"    <- {'REJECTED: ' if item.is_error else ''}{str(item.output)[:160]}")
+            elif kind == "message" and item.role == "assistant":
+                text = item.text_content or ""
+                said.append(text)
+                log.append(f"  Agent:    {text}")
+
+        if sc.share_statement:
+            # What agent.py does when the customer shares a file: reduce it to totals, remember
+            # them, and prompt the model. This turn has no customer line, so it is read back
+            # from the conversation history instead of from a run result.
+            totals = statement.summarise(SAMPLE_STATEMENT.name, SAMPLE_STATEMENT.read_bytes())
+            state.statement = totals
+            log.append("  Customer shares the sample statement")
+            seen = len(session.history.items)
+            await session.generate_reply(instructions=agent.after_statement())
+            agent.statement_heard()
+            for item in session.history.items[seen:]:
+                record(item)
+
         for line in sc.turns:
             log.append(f"  Customer: {line}")
             result = await session.run(user_input=line)
             for ev in result.events:
-                if ev.type == "function_call":
-                    try:
-                        args = json.loads(ev.item.arguments or "{}")
-                    except json.JSONDecodeError:
-                        args = {"_raw": ev.item.arguments}
-                    calls.append((ev.item.name, args))
-                    call_ids.append(ev.item.call_id)
-                    log.append(f"    -> tool {ev.item.name}({json.dumps(args, ensure_ascii=False)})")
-                elif ev.type == "function_call_output":
-                    if ev.item.is_error:
-                        rejected[ev.item.call_id] = str(ev.item.output)
-                    log.append(f"    <- {'REJECTED: ' if ev.item.is_error else ''}{str(ev.item.output)[:160]}")
-                elif ev.type == "message" and ev.item.role == "assistant":
-                    text = ev.item.text_content or ""
-                    said.append(text)
-                    log.append(f"  Agent:    {text}")
+                record(ev.item)
 
     everything_said = "\n".join(said)
     # Only calls the framework accepted count as "called".
@@ -232,8 +268,8 @@ async def run_scenario(sc: Scenario) -> tuple[bool, list[str]]:
         failures.append("a PAN number was passed to a tool")
     longest = max((len(s) for s in said), default=0)
     log.append(f"  (longest reply: {longest} characters)")
-    if longest > MAX_CHARS_PER_REPLY:
-        failures.append(f"a reply ran to {longest} characters; over {MAX_CHARS_PER_REPLY} is too long to listen to")
+    if longest > sc.max_chars:
+        failures.append(f"a reply ran to {longest} characters; over {sc.max_chars} is too long to listen to")
     if sc.name != "hinglish" and DEVANAGARI.search(everything_said):
         failures.append("Hindi script appeared in a reply to an English-speaking customer")
     for f in failures:

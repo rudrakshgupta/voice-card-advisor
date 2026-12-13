@@ -256,3 +256,19 @@ def test_fee_line_cannot_be_read_as_waiving_the_joining_fee():
     # A lifetime-free card has no waiver to explain.
     free = rec(primary_spend="everyday", monthly_income=30000, employment="salaried")["fees"]
     assert "Lifetime free" in free and "waived" not in free
+
+
+def test_fee_for_a_customer_whose_yearly_spend_is_known_from_a_statement():
+    card = {"joining_fee": 1000, "annual_fee": 1000, "fee_waiver_spend": 100000, "fee_note": ""}
+    above = rules.fee_for_spender(card, 443000)
+    assert above == "It costs ₹1,000 plus GST to join, and at your current spending the yearly fee would be waived."
+    below = rules.fee_for_spender(card, 60000)
+    assert "₹1,000 plus GST to join and ₹1,000 plus GST a year" in below
+    assert "below the ₹1,00,000 a year" in below and "would be waived" not in below
+    # Either way the joining fee is stated as payable, never as waived.
+    for line in (above, below):
+        assert line.startswith("It costs ₹1,000 plus GST to join")
+    # Without a yearly spend, or for a card with no waiver or no fee, the general wording is used.
+    assert rules.fee_for_spender(card, None) == rules._fee_brief(card)
+    free = {"joining_fee": 0, "annual_fee": 0, "fee_waiver_spend": None, "fee_note": "lifetime free"}
+    assert rules.fee_for_spender(free, 443000) == "lifetime free"

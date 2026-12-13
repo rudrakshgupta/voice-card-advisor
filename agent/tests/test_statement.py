@@ -30,7 +30,7 @@ def test_sample_statement_is_summarised_by_category():
 
 def test_summary_carries_totals_only_never_lines_from_the_file():
     s = statement.summarise("sample-statement.csv", SAMPLE.read_bytes())
-    blob = (json.dumps(s) + statement.spoken_brief(s)).lower()
+    blob = json.dumps(s).lower()
     for leaked in ("amazon", "swiggy", "hpcl", "xxxx", "0000", "bangalore", "thank you"):
         assert leaked not in blob
 
