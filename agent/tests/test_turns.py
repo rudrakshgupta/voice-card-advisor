@@ -80,14 +80,32 @@ def test_the_agent_does_not_hold_for_ever(tmp_path, monkeypatch):
 
     async def scenario():
         agent = _agent()
-        for _ in range(MAX_HOLDS):
+        with pytest.raises(StopResponse):
+            await agent.on_user_turn_completed(None, _message("I have a card and"))
+        for _ in range(MAX_HOLDS - 1):
             with pytest.raises(StopResponse):
                 await agent.on_user_turn_completed(None, _message("and"))
         last = _message("so")
         await agent.on_user_turn_completed(None, last)  # still trailing, but answered now
-        assert last.text_content.endswith("so") and agent._holds == 0
+        assert last.text_content.startswith("I have a card") and last.text_content.endswith("so")
+        assert agent._holds == 0
         if agent._hold_timer is not None:
             agent._hold_timer.cancel()
+
+    asyncio.run(scenario())
+
+
+def test_a_lone_filler_is_not_answered(tmp_path, monkeypatch):
+    """A breath written down as "I" or "uh" is ignored outright: not answered, not held."""
+    monkeypatch.setenv("LEADS_FILE", str(tmp_path / "leads.jsonl"))
+
+    async def scenario():
+        agent = _agent()
+        for noise in ("I", "uh", "Um, so"):
+            with pytest.raises(StopResponse):
+                await agent.on_user_turn_completed(None, _message(noise))
+            assert agent._held == "" and agent._hold_timer is None
+        await agent.on_user_turn_completed(None, _message("Yes."))  # a short real answer is answered
 
     asyncio.run(scenario())
 

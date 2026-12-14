@@ -272,7 +272,7 @@ function Caret({ blink = false }: { blink?: boolean }) {
 
 /**
  * Every translation is laid in the same grid cell, so the heading is as tall as
- * its tallest line and nothing below it moves — which only works if the eleven
+ * its tallest line and nothing below it moves. That only works if the eleven
  * lines are about the same height. The Indic scripts set noticeably wider and
  * taller than Geist at the same size, so they are given a smaller one, and the
  * line height is set here rather than inherited (see the :lang rule in
@@ -654,7 +654,7 @@ function GlobeIcon() {
  * from the first word to the last, so nothing shifts under the reader while the
  * agent is talking: the status bar above it is a fixed height, the level meter
  * sits inside the conversation's own bottom-right corner, and everything the
- * call produces along the way — an application, a callback, the suggested card —
+ * call produces along the way (an application, a callback, the suggested card)
  * goes in a column beside it rather than above it.
  */
 function CallScreen({ voice }: { voice: VoiceCall }) {
@@ -667,7 +667,8 @@ function CallScreen({ voice }: { voice: VoiceCall }) {
     <section className="py-2 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-5">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
         <div className="flex min-h-[46px] flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="min-w-0 flex-1">
+          {/* On a phone the status takes its own line: sharing one with three buttons cut it to "Sa…". */}
+          <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
             <p className="truncate text-base font-semibold text-ink" aria-live="polite">
               {status.title}
             </p>

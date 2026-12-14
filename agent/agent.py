@@ -199,8 +199,12 @@ async def entrypoint(ctx: JobContext) -> None:
             interruption={
                 "enabled": True,
                 "mode": "vad",
-                "min_words": 1,  # ignore empty transcripts, still allow a one-word "yes"
-                "false_interruption_timeout": 1.5,
+                # One word can stop the agent, because echo.py has already screened what is heard
+                # while it talks: only three words of the caller's own, or "sorry", "wait" or
+                # "ruko", louder than the agent's echo, get this far. Without that screen, a breath
+                # written down as "Yes." cut the agent off mid-sentence on a phone.
+                "min_words": 1,
+                "false_interruption_timeout": 1.0,  # if a pause was a false alarm, carry on sooner
                 "resume_false_interruption": True,
             },
             preemptive_generation={"enabled": True},  # start the LLM before the turn is fully committed

@@ -389,6 +389,17 @@ def reply_language_for(
     if wanted:
         return wanted
     languages = _script_languages(customer_text)
+    if (
+        languages is not None
+        and current != "en"
+        and current not in languages
+        and len(customer_text.split()) < 3
+        and sum(1 for word in customer_text.split() if _script_languages(word)) < 2
+    ):
+        # Mid-call, one or two words in another Indian script are more often noise written down
+        # than a change of language: a Hindi phone call once switched to Bengali for one reply.
+        # Moving to another Indian language takes a sentence.
+        return current
     heard_language = _heard_language(heard)
     if languages is None:
         named = _heard_language(identified)

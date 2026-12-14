@@ -31,6 +31,17 @@ _FILLERS_ONLY = frozenset("uh um er hmm umm so well okay ok actually like अच
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
+# A turn of nothing but these is noise: a breath or a cough that speech-to-text wrote down as a
+# word. On a phone call they arrived as "I" or "uh" while the caller was silent.
+_NOISE = frozenset("i the a an and but so uh um umm er erm hmm hm mm mhm ah oh eh".split())
+
+
+def only_noise(text: str) -> bool:
+    """True for a turn of one or two words that are all fillers or function words."""
+    words = [w.lower() for w in _WORD.findall(text)]
+    return 0 < len(words) <= 2 and all(w in _NOISE for w in words)
+
+
 def looks_unfinished(text: str) -> bool:
     """True when the words so far end on a connector or filler, or trail off."""
     stripped = text.strip()

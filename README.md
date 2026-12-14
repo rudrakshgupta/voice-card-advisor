@@ -197,10 +197,12 @@ rather than by changing model. The last five came from spoken tests, one of them
 | Bulbul v4 Flash has no female Tamil or Punjabi voice and no Malayalam or Odia voice. | Those four languages are spoken by Bulbul v3; the rest by a v4 voice for that language. |
 | Asked about a card by name, the model recited the card sheet: one answer ran to 566 characters. Ordinary pitches ran to 25 seconds and more. | `explain_card` and `recommend_card` hand back one reason and the fee as finished sentences. Pitches are now about 300 characters. |
 | When a statement was shared, the model was told to call the recommendation tool. Mid-way through its own questions it asked for the customer's income again instead and never mentioned the statement. When it did call the tool, the reply ran to about 80 words. | The card is now picked in code when a statement arrives (`after_statement` in `sales_agent.py`). The model is handed two ready sentences and one benefit to say, which brings the reply to about 50 words, and a scripted scenario covers it. |
+| On an iPhone on loudspeaker the agent's own voice leaked back into the microphone, and speech-to-text wrote it down as the caller's words ("Moneyback.", "Millennia."). Each one cut the agent off mid-sentence and was then answered, and breaths came through as words. A synthetic caller that feeds the agent's voice back at about -18 dB and breathes every three seconds reproduced it: five phantom turns, and every reply cut short. | `echo.py` screens what is heard before the framework sees it. Words that began while the agent talked and repeat what it just said are dropped. While it talks, only three words of the caller's own, or "sorry", "wait" or "ruko", louder than its echo, can cut in. One or two words far quieter than the caller's voice are taken for a breath. The same call on the live agent then passed: no phantom turns, no replies to things not said, and a "Sorry, wait" stopped it in about a second. |
 
 There are three layers of checks:
 
-- **149 offline tests** for the rules, tools, language choice, turn-taking and statement parsing.
+- **165 offline tests** for the rules, tools, language choice, turn-taking, echo screening and
+  statement parsing.
 - **31 scripted scenarios in text** against the real LLM (`agent/evals/run_scenarios.py`): the five
   required scenarios, one per language, Roman-letter Hindi and Tamil, asking for Hindi or Tamil by
   name, and calls that start from an existing card, a question, a named card, a stated want, a
@@ -213,6 +215,10 @@ There are three layers of checks:
   Hindi in English was run and passed. The English, Hindi and Tamil calls and the two pause tests
   were last run one build earlier, and the other eight language calls on the build before the
   turn-taking change. Each spoken call costs about ₹2 to ₹4 of Sarvam credit.
+- **A noisy spoken call** (`agent/evals/noisy_call.py`): the same synthetic caller as if on a phone's
+  loudspeaker, with the agent's own voice fed back into its microphone, a breath every three seconds,
+  and an interruption in the middle of an answer. It counts words the agent heard that were never
+  said, replies to nothing, and pauses mid-sentence. Each run costs about ₹5 of Sarvam credit.
 
 The model is not deterministic, so results differ slightly between runs, which is why all of these
 are meant to be re-run after every prompt or model change. The most common miss is a reply a few
@@ -233,7 +239,7 @@ cd agent
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env.local                             # fill in SARVAM_API_KEY and the LiveKit values
-python -m pytest                                       # 149 offline tests, no keys needed
+python -m pytest                                       # 165 offline tests, no keys needed
 python evals/run_scenarios.py                          # scripted customers, in text, against the real LLM
 python evals/voice_call.py english tamil               # spoken calls by a synthetic caller; needs the agent running
 python evals/check_language_clips.py                   # reads back the landing page's spoken clips

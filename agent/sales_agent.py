@@ -20,15 +20,20 @@ Each tool maps to a system a bank would already have:
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import logging
+import math
+import os
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from livekit.agents import Agent, ChatMessage, ModelSettings, RunContext, StopResponse, function_tool
+import numpy as np
+from livekit.agents import Agent, ChatMessage, ModelSettings, RunContext, StopResponse, function_tool, stt
 
 import kb
 import rules
+from echo import EchoGuard, is_stop_word
 from leads import LeadStore, mask_phone, normalize_indian_mobile, resolve_callback_slot, speakable_phone
 from prompts import (
     build_instructions,
@@ -39,10 +44,13 @@ from prompts import (
     requested_language,
 )
 from rules import Profile
-from turns import HOLD_SECONDS, MAX_HOLDS, looks_unfinished, states_a_need
+from turns import HOLD_SECONDS, MAX_HOLDS, looks_unfinished, only_noise, states_a_need
 from ui import UiChannel
 
 logger = logging.getLogger("advisor.agent")
+
+# Logs every echo decision with the words heard. For local testing only: it writes transcripts.
+_ECHO_DEBUG = os.getenv("ECHO_DEBUG") == "1"
 
 # Where LiveKit Agents (1.9) keeps the agent's instructions inside the chat context.
 _INSTRUCTIONS_ITEM_ID = "lk.agent_task.instructions"
@@ -125,6 +133,85 @@ class CardSalesAgent(Agent):
         self._held = ""  # words the caller said before trailing off, kept until they finish
         self._holds = 0
         self._hold_timer: asyncio.Task[None] | None = None
+        self._echo = EchoGuard()  # the agent's own voice coming back through a phone's speaker
+
+    # ------------------------------------------------------------------ hearing the caller, not the agent's echo
+
+    async def on_enter(self) -> None:
+        self.session.on("agent_state_changed", self._on_agent_state)
+
+    def _on_agent_state(self, ev) -> None:
+        if _ECHO_DEBUG:
+            logger.info("echo check: agent %s -> %s", ev.old_state, ev.new_state)
+        self._echo.agent_speaking(ev.new_state == "speaking")
+
+    async def tts_node(self, text, model_settings):
+        """Voice only: keeps a copy of what the agent says, to recognise it if it comes back."""
+        self._echo.reply_started()
+
+        async def spoken():
+            async for chunk in text:
+                if isinstance(chunk, str):
+                    self._echo.agent_said(chunk)
+                yield chunk
+
+        async for frame in Agent.default.tts_node(self, spoken(), model_settings):
+            yield frame
+
+    async def stt_node(self, audio, model_settings):
+        """Voice only: what speech-to-text heard, with the agent's own echo taken out (see echo.py)."""
+
+        async def measured():
+            async for frame in audio:
+                samples = np.frombuffer(frame.data, dtype=np.int16)
+                if samples.size:
+                    rms = float(np.sqrt(np.mean(samples.astype(np.float32) ** 2)))
+                    self._echo.heard_level(20 * math.log10(rms / 32768 + 1e-9))
+                yield frame
+
+        async for ev in Agent.default.stt_node(self, measured(), model_settings):
+            if isinstance(ev, stt.SpeechEvent):
+                ev = self._screen(ev)
+                if ev is None:
+                    continue
+            yield ev
+
+    def _screen(self, ev: stt.SpeechEvent) -> stt.SpeechEvent | None:
+        kind = ev.type
+        if kind == stt.SpeechEventType.START_OF_SPEECH:
+            self._echo.utterance_started()
+            return ev
+        if kind == stt.SpeechEventType.END_OF_SPEECH:
+            self._echo.utterance_ended()
+            return ev
+        if not ev.alternatives or kind not in (
+            stt.SpeechEventType.INTERIM_TRANSCRIPT,
+            stt.SpeechEventType.PREFLIGHT_TRANSCRIPT,
+            stt.SpeechEventType.FINAL_TRANSCRIPT,
+        ):
+            return ev
+        heard = ev.alternatives[0].text or ""
+        final = kind == stt.SpeechEventType.FINAL_TRANSCRIPT
+        if _ECHO_DEBUG and (final or self._echo.speaking):
+            logger.info("echo check %s: %s", kind.value, self._echo.explain(heard, final=final))
+        kept = self._echo.screen(heard, final=final)
+        if self._echo.speaking and kept and is_stop_word(kept):
+            # "Stop" or "ruko" on its own: one word is not enough to interrupt otherwise.
+            try:
+                self.session.interrupt()
+            except Exception:
+                pass
+        if kept == heard:
+            return ev
+        if kind == stt.SpeechEventType.FINAL_TRANSCRIPT:
+            logger.info(
+                "ignored the agent's own voice coming back (%d words heard, %d kept)",
+                len(heard.split()), len(kept.split()),
+            )
+        if not kept:
+            return None
+        first = dataclasses.replace(ev.alternatives[0], text=kept)
+        return dataclasses.replace(ev, alternatives=[first, *ev.alternatives[1:]])
 
     # ------------------------------------------------------------------ letting the caller finish
 
@@ -143,6 +230,11 @@ class CardSalesAgent(Agent):
             text = f"{self._held} {text}".strip()
             new_message.content = [text]
             self._held = ""
+        if only_noise(text):
+            # "I", "uh", "the": a breath or a cough written down as a word. Answering these made
+            # the agent carry on with a script of its own, so they are not answered at all.
+            logger.info("ignored a turn of only filler words")
+            raise StopResponse()
         if looks_unfinished(text) and self._holds < MAX_HOLDS:
             self._holds += 1
             self._held = text
